@@ -15,10 +15,10 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.Scripts;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -29,6 +29,7 @@ import lombok.Builder;
 /**
  * What to play of a quest, stored beside the record, so that its next version plays the same cases.
  *
+ * @param memoStates only in a plan written while scripts kept one beside the step
  * @param levels to begin the quest at, besides the highest
  * @param classes to play besides the usual one
  * @param others the quests it asks about, {@code null} in a plan written before they were played
@@ -42,7 +43,7 @@ import lombok.Builder;
  * @param residences what the clan of the player has to hold
  * @param seedStages of the Seed of Infinity to begin the quest at
  * @param uses the items the script answers with a page when they are used
- * @param events the links, and of an old script the timers too, to tell which of them no case reached
+ * @param events the links, to tell which of them no case reached
  */
 @Builder(toBuilder = true)
 record QuestPlan(
@@ -83,14 +84,10 @@ record QuestPlan(
     }
 
     static QuestPlan of(Quest quest, QuestSources sources, Scripts scripts) {
-        final boolean rewritten = QuestSources.isRewritten(quest);
-        final List<AbstractEventListener> listeners = new ArrayList<>(quest.getListeners());
-        if (rewritten) {
-            listeners.addAll(listenersOf(quest.getName()));
-        }
+        final List<AbstractEventListener> listeners = listenersOf(quest.getName());
         return builder()
                 .steps(sources.steps())
-                .memoStates(sources.memoStates())
+                .memoStates(new TreeSet<>())
                 .levels(sources.levels())
                 .classes(sources.classes())
                 .others(sources.others())
@@ -116,11 +113,11 @@ record QuestPlan(
                         .filter(listener -> listener.getType() == EventType.ON_ITEM_TALK)
                         .map(listener -> ((ItemTemplate) listener.getContainer()).getId())
                         .collect(Collectors.toCollection(TreeSet::new)))
-                .events(rewritten ? new TreeSet<>(scripts.eventsOf(quest.getName())) : sources.events())
+                .events(new TreeSet<>(scripts.owns(quest.getName()) ? scripts.eventsOf(quest.getName()) : Set.of()))
                 .build();
     }
 
-    /** What a rewritten script reacts to at the NPCs, besides the talks, and the items it answers. */
+    /** What the script reacts to at the NPCs, besides the talks, and the items it answers. */
     private static List<AbstractEventListener> listenersOf(String script) {
         final ItemData items = ItemData.getInstance();
         return Stream.concat(
@@ -136,7 +133,7 @@ record QuestPlan(
                 .toList();
     }
 
-    static SortedSet<Integer> npcIds(List<AbstractEventListener> listeners, EventType type) {
+    private static SortedSet<Integer> npcIds(List<AbstractEventListener> listeners, EventType type) {
         return listeners.stream()
                 .filter(listener -> listener.getType() == type)
                 .map(listener -> listener.getContainer() instanceof NpcTemplate template ? template.getId() : null)

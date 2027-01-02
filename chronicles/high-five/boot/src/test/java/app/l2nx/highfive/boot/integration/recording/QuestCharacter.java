@@ -17,12 +17,14 @@ import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.pvp.Kills;
+import app.l2nx.highfive.quest.QuestEdits;
 import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.quest.QuestStage;
+import app.l2nx.highfive.quest.model.QuestStates;
+import app.l2nx.highfive.quest.repository.CharacterQuestVariable;
+import app.l2nx.highfive.quest.repository.QuestTable;
 import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.repository.account.model.StoredAccount;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
@@ -32,7 +34,6 @@ import app.l2nx.highfive.subclass.ClassTransfers;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -65,20 +66,16 @@ final class QuestCharacter {
     private final RecordingClient client = new RecordingClient();
 
     private final PlayerClass playerClass;
-    private final Collection<String> questNames;
     private Set<String> completed = Set.of();
     private Set<Rank> ranks = Set.of();
     private Circumstances around = Circumstances.USUAL;
 
-    /** @param questNames every script that may keep a quest state */
-    QuestCharacter(PlayerClass playerClass, Collection<String> questNames, Instant now) {
-        this(NAME, playerClass.name(), playerClass, questNames, now);
+    QuestCharacter(PlayerClass playerClass, Instant now) {
+        this(NAME, playerClass.name(), playerClass, now);
     }
 
-    private QuestCharacter(
-            String name, String idOf, PlayerClass playerClass, Collection<String> questNames, Instant now) {
+    private QuestCharacter(String name, String idOf, PlayerClass playerClass, Instant now) {
         this.playerClass = playerClass;
-        this.questNames = List.copyOf(questNames);
         player = Player.load(stored(name, idOf, playerClass, now));
         client.setAccountName(name);
         client.setPlayer(player);
@@ -86,8 +83,8 @@ final class QuestCharacter {
     }
 
     /** The second one of a party. */
-    static QuestCharacter member(PlayerClass playerClass, Collection<String> questNames, Instant now) {
-        return new QuestCharacter(NAME_OF_MEMBER, NAME_OF_MEMBER + " " + playerClass, playerClass, questNames, now);
+    static QuestCharacter member(PlayerClass playerClass, Instant now) {
+        return new QuestCharacter(NAME_OF_MEMBER, NAME_OF_MEMBER + " " + playerClass, playerClass, now);
     }
 
     void reset(Quest quest, QuestPoint point) {
@@ -124,20 +121,34 @@ final class QuestCharacter {
         player.getStat().setSp(0);
         Health.fillHpMp(player);
         ScriptValues.KEY.attach(player, ScriptValues.NONE);
-        questNames.forEach(name -> QuestLog.remove(player, name));
         completed = point.completed();
-        completed.forEach(name -> ScriptManager.getInstance()
-                .getScript(name)
-                .newQuestState(player)
-                .setState(State.COMPLETED));
+        openLog(quest.getName(), point);
         resetItems(point.items());
-        if (point.state() != null) {
-            final QuestState state = quest.newQuestState(player);
-            point.variables().forEach(state::setInternal);
-            state.setState(point.state());
-        }
         client.takePages();
         client.takeQuestLog();
+    }
+
+    /** As if the player had just entered the game with these quests and no others. */
+    private void openLog(String quest, QuestPoint point) {
+        final List<CharacterQuestVariable> rows = new ArrayList<>();
+        completed.forEach(other -> rows.add(row(other, QuestTable.STATE, QuestStage.COMPLETED.getStored())));
+        if (point.state() != null) {
+            rows.add(row(quest, QuestTable.STATE, point.state().getStored()));
+            point.variables().forEach((name, value) -> rows.add(row(quest, name, value)));
+        }
+        QuestStates.KEY.attach(player, new QuestStates(rows));
+        QuestLog.open(player);
+    }
+
+    private CharacterQuestVariable row(String quest, String name, String content) {
+        return CharacterQuestVariable.builder()
+                .id(CharacterQuestVariable.Key.builder()
+                        .characterId(player.getCharacterId())
+                        .questName(quest)
+                        .name(name)
+                        .build())
+                .content(content)
+                .build();
     }
 
     /** Led by the player, without a point of reputation, and in no table of clans. */
@@ -175,18 +186,15 @@ final class QuestCharacter {
     }
 
     QuestPoint point(Quest quest) {
-        final Map<String, String> variables = new TreeMap<>();
-        final QuestState state = player.getQuestState(quest.getName());
-        if (state != null) {
-            state.getVariables().forEach((name, value) -> variables.put(name, value.isEmpty() ? null : value));
-        }
+        final Map<String, String> variables = new TreeMap<>(QuestLog.variablesOf(player, quest.getName()));
+        final QuestStage stage = QuestEdits.stageOf(player, quest.getName());
         return QuestPoint.builder()
                 .playerClass(playerClass)
                 .level(player.getLevel())
                 .ranks(ranks)
                 .around(around)
-                // An old script makes an empty state with the first talk, a new one with the start.
-                .state((state == null) || (state.isCreated() && variables.isEmpty()) ? null : state.getState())
+                // Some cases begin with an empty state, which to the script is as good as none.
+                .state((stage == QuestStage.CREATED) && variables.isEmpty() ? null : stage)
                 .completed(completed)
                 .variables(variables)
                 .items(items())

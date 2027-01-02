@@ -118,7 +118,7 @@ tasks.register<Test>("recordWorn") {
 // It plays every quest for minutes and checks nothing, so `test`, and with it `build`, leaves it out.
 tasks.register<Test>("recordQuests") {
     group = "verification"
-    description = "Writes the answers of every quest to build/quest-records, to compare a rewritten script with its old version."
+    description = "Writes the answers of every quest to build/quest-records, to compare two versions of a script."
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath + questRecordFixtures
     useJUnitPlatform { includeTags(questRecordTag) }

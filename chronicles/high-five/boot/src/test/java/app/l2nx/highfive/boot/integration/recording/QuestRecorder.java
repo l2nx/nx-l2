@@ -29,30 +29,24 @@ import app.l2nx.highfive.html.view.HtmlDialogShown;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.events.Containers;
-import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestOfTheLog;
-import app.l2nx.highfive.mechanics.script.QuestTimer;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.quest.QuestPlay;
+import app.l2nx.highfive.quest.QuestStage;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.system.ReplicationMetrics;
 import app.l2nx.highfive.replication.system.ReplicationProperties;
 import app.l2nx.highfive.replication.system.StateReplication;
-import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.skill.Casts;
@@ -70,15 +64,12 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Queue;
 import java.util.Set;
 import java.util.SortedMap;
@@ -89,7 +80,6 @@ import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
@@ -100,11 +90,10 @@ import org.springframework.test.util.ReflectionTestUtils;
  * at each {@link QuestStart}, reachable or not. World loop, one pass: no timer of a case fires.
  */
 final class QuestRecorder {
-    private static final int LAST_QUEST_ID = 19_999;
     // A Monday noon, so the day of the week and the daily reset are the same in every run.
     private static final Instant NOW = Instant.parse("2026-01-05T12:00:00Z");
     private static final String RANDOM_ALGORITHM = "L64X128MixRandom";
-    // A rewritten script may draw in another order, so an answer by chance is the set of the answers of many seeds.
+    // A changed script may draw in another order, so an answer by chance is the set of the answers of many seeds.
     private static final int SEEDS = 64;
     // Stops a page that leads back to itself with one item more each time.
     private static final int MAX_LINKS_OF_CASE = 300;
@@ -132,7 +121,6 @@ final class QuestRecorder {
     private final Map<String, Double> failures = new HashMap<>();
     private final Clock wallClock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final Map<PlayerClass, QuestCharacter> characters = new EnumMap<>(PlayerClass.class);
-    private final Set<String> questNames = new HashSet<>();
     /** {@code null} until a quest is played in a party. */
     private QuestCharacter member;
 
@@ -153,14 +141,7 @@ final class QuestRecorder {
     List<Quest> start() {
         // Later than anything the start of the world stamped, and the same for every case.
         clock = new FrozenClock(ClockBridge.gameMillis(), wallClock);
-        final ScriptManager scripts = ScriptManager.getInstance();
-        final List<Quest> quests = IntStream.rangeClosed(1, LAST_QUEST_ID)
-                .mapToObj(scripts::getQuest)
-                .filter(Objects::nonNull)
-                .toList();
-        questNames.addAll(scripts.getScripts().keySet());
-        quests.forEach(quest -> questNames.add(quest.getName()));
-        return quests;
+        return QuestPlay.quests();
     }
 
     /** What the server knows of a quest before anybody has begun it. */
@@ -177,8 +158,8 @@ final class QuestRecorder {
                         + (items == null
                                 ? List.of()
                                 : Arrays.stream(items).sorted().boxed().toList()),
-                "begins at " + QuestPlan.npcIds(quest.getListeners(), EventType.ON_NPC_QUEST_START),
-                "talks at " + QuestPlan.npcIds(quest.getListeners(), EventType.ON_NPC_TALK));
+                "begins at " + quests.startNpcsOf(quest),
+                "talks at " + quests.npcsOf(quest));
     }
 
     QuestPlan plan(Quest quest) {
@@ -311,7 +292,7 @@ final class QuestRecorder {
         final Queue<QuestPoint> next = new ArrayDeque<>();
         for (QuestStart start : starts) {
             // One class that may start the quest is enough: the others differ at single answers, and those are played.
-            if ((start.state() != State.CREATED) || known.stream().anyMatch(QuestRecorder::isStarted)) {
+            if ((start.state() != QuestStage.CREATED) || known.stream().anyMatch(QuestRecorder::isStarted)) {
                 continue;
             }
             next.add(start.point());
@@ -333,7 +314,7 @@ final class QuestRecorder {
     }
 
     private static boolean isStarted(QuestPoint point) {
-        return (point.state() != null) && (point.state() == State.STARTED);
+        return point.state() == QuestStage.STARTED;
     }
 
     /** @return the points the answers lead to, that of the beginning too when an answer changes nothing */
@@ -443,15 +424,14 @@ final class QuestRecorder {
 
     private Answer playedAnswerTo(Recording recording, String start, QuestPoint point, List<Play> path) {
         final Quest quest = recording.quest();
-        final QuestCharacter character = characters.computeIfAbsent(
-                point.playerClass(), playerClass -> new QuestCharacter(playerClass, questNames, NOW));
+        final QuestCharacter character =
+                characters.computeIfAbsent(point.playerClass(), playerClass -> new QuestCharacter(playerClass, NOW));
         final Player player = character.getPlayer();
         character.reset(quest, point);
         final Party party = point.member() == null ? null : partyWithMember(quest, point.member(), player);
         final Npc npc = npcOf(path.getFirst().move().npcId());
         npc.setXYZInvisible(player.getX(), player.getY(), player.getZ());
         Onlookers.add(npc, player);
-        final Set<Object> timers = timersOf(quest);
         final List<Player> clanmates = party == null ? List.of(player) : List.of(player, member.getPlayer());
         try (Circumstances.Undo _ = point.around().bringAbout(npc, clanmates)) {
             for (Play play : path.subList(0, path.size() - 1)) {
@@ -463,9 +443,6 @@ final class QuestRecorder {
             if (party != null) {
                 end(party, player);
             }
-            // Before the NPCs go, whose removal ends their timers.
-            endTimers(quest, timers);
-            leave(quest, player);
             arrived(recording.world()).forEach(QuestRecorder::remove);
             InstanceManager.getInstance().destroyInstance(player.getInstanceId());
             npc.deleteMe();
@@ -474,18 +451,10 @@ final class QuestRecorder {
         }
     }
 
-    /** A script may keep what the player has called for as long as the player is in the game. */
-    private static void leave(Quest quest, Player player) {
-        final OnPlayerLogout logout = new OnPlayerLogout(player);
-        Containers.Players().getListeners(logout.getType()).stream()
-                .filter(listener -> listener.getOwner() == quest)
-                .forEach(listener -> listener.executeEvent(logout, null));
-    }
-
     /** The member stands where the player does. */
     private Party partyWithMember(Quest quest, QuestPoint point, Player player) {
         if (member == null) {
-            member = QuestCharacter.member(QuestStart.USUAL_CLASS, questNames, NOW);
+            member = QuestCharacter.member(QuestStart.USUAL_CLASS, NOW);
         }
         member.reset(quest, point);
         final Party party = new Party(player, PartyDistributionType.FINDERS_KEEPERS);
@@ -513,11 +482,9 @@ final class QuestRecorder {
         final long sp = player.getSp();
         final Location place = player.getLocation();
         final Gains gainsOfMember = player.isInParty() ? new Gains(quest, member) : null;
-        final Set<Object> timers = timersOf(quest);
         final SortedMap<Integer, Integer> npcs = npcsOf(arrived(recording.world()));
         final Play last = path.getLast();
         random = generator(quest.getName() + start + last);
-        final int value = npc.getScriptValue();
         final String progressBefore = progressOf(character.point(quest));
         Casts.forgetTheLastSkill(npc);
         final List<HtmlDialogShown> shown = new ArrayList<>();
@@ -555,7 +522,6 @@ final class QuestRecorder {
         final String progress = progressOf(end);
         parts.add(progress);
         final String afterMember = gainsOfMember == null ? "" : gainsOfMember.addTo(parts, recording.pages());
-        startedTimers(quest, timers).forEach(timer -> parts.add("timer " + timer));
         npcsOf(arrived(recording.world())).forEach((npcId, count) -> {
             final int more = count - npcs.getOrDefault(npcId, 0);
             if (more > 0) {
@@ -564,9 +530,7 @@ final class QuestRecorder {
         });
         if ((last.move().kind() == Kind.HIT) || (last.move().kind() == Kind.CAST)) {
             addNpc(parts, npc);
-            // A new value of the NPC is no answer to compare, a rewritten script keeps it elsewhere. It shows at the
-            // kill.
-            if ((npc.getScriptValue() != value) || (gainsOfMember == null && !parts.equals(List.of(progressBefore)))) {
+            if ((gainsOfMember == null) && !parts.equals(List.of(progressBefore))) {
                 recording.unanswered().remove(last.move().npcId());
             }
         }
@@ -624,37 +588,14 @@ final class QuestRecorder {
             throw new NoEnd(
                     quest.getName() + " is not recorded after " + LIMIT_OF_QUEST.toMinutes() + " min, at " + move);
         }
-        final boolean isNew = QuestSources.isRewritten(quest);
         switch (move.kind()) {
-            case TALK -> {
-                if (isNew) {
-                    scripts.talk(quest.getName(), player, npc);
-                } else {
-                    talkOld(quest, player, npc);
-                }
-            }
-            case LINK -> {
-                if (isNew) {
-                    scripts.click(quest.getName(), move.event(), player, npc);
-                } else {
-                    quest.showResult(player, quest.onEvent(move.event(), npc, player), npc);
-                }
-            }
+            case TALK -> scripts.talk(quest.getName(), player, npc);
+            case LINK -> scripts.click(quest.getName(), move.event(), player, npc);
             case USE -> {
                 final Item item = player.getInventory().getItemByItemId(move.itemId());
-                if (isNew) {
-                    fire(quest, item.getTemplate(), new OnItemTalk(item, player));
-                } else {
-                    quest.showResult(player, quest.onItemTalk(item, player));
-                }
+                fire(quest, item.getTemplate(), new OnItemTalk(item, player));
             }
-            case FIRST_TALK -> {
-                if (isNew) {
-                    fire(quest, npc.getTemplate(), new OnNpcFirstTalk(npc, player));
-                } else {
-                    quest.showResult(player, quest.onFirstTalk(npc, player), npc);
-                }
-            }
+            case FIRST_TALK -> fire(quest, npc.getTemplate(), new OnNpcFirstTalk(npc, player));
             case KILL -> {
                 // Of an NPC that is no monster no kill is ever announced.
                 if (npc instanceof Attackable target) {
@@ -697,9 +638,7 @@ final class QuestRecorder {
                 fire(quest, npc.getTemplate(), new OnNpcSkillSee(npc, player, skillOf(move), List.of(npc), false));
             }
         }
-        if (isNew) {
-            failOnANewFailure(quest.getName());
-        }
+        failOnANewFailure(quest.getName());
     }
 
     private static Skill skillOf(QuestMove move) {
@@ -719,18 +658,11 @@ final class QuestRecorder {
         }
     }
 
-    private static void talkOld(Quest quest, Player player, Npc npc) {
-        final String answer = quest.onTalk(npc, player);
-        OldScriptEvents.turnTo(player, npc);
-        quest.showResult(player, answer, npc);
-    }
-
     /** Only to the listeners of this quest: the NPC may belong to other quests too. */
     private static void fire(Quest quest, ListenersContainer template, IBaseEvent event) {
         template.getListeners(event.getType()).stream()
-                .filter(listener -> (listener.getOwner() == quest)
-                        || ((listener.getOwner() instanceof Script script)
-                                && script.name().equals(quest.getName())))
+                .filter(listener -> (listener.getOwner() instanceof Script script)
+                        && script.name().equals(quest.getName()))
                 .forEach(listener -> listener.executeEvent(event, null));
     }
 
@@ -769,11 +701,8 @@ final class QuestRecorder {
         }
     }
 
-    /** The same lookup as {@link Quest#getHtm}. */
     private static Path pagesOf(Quest quest) {
-        final Path scripts = Path.of("data", "scripts");
-        final Path folder = scripts.resolve(quest.getPath());
-        return QuestPages.pagesIn(folder).isEmpty() ? scripts.resolve("quests").resolve(quest.getName()) : folder;
+        return Path.of("data", "scripts", "quests", quest.getName());
     }
 
     /** What cases put into the world. Most put nothing, which the count tells without a walk through the world. */
@@ -833,7 +762,7 @@ final class QuestRecorder {
         point.variables()
                 .forEach((name, value) ->
                         shown.put(name, RESTART_TIME.equals(name) ? "set" : QuestPages.masked(String.valueOf(value))));
-        return QuestStart.nameOf(point.state()) + (shown.isEmpty() ? "" : " " + shown);
+        return point.state() + (shown.isEmpty() ? "" : " " + shown);
     }
 
     private static String textOf(QuestPoint point) {
@@ -841,42 +770,6 @@ final class QuestRecorder {
                 + (point.ranks().isEmpty() ? "" : " " + point.ranks())
                 + (point.around().equals(Circumstances.USUAL) ? "" : " " + point.around())
                 + (point.member() == null ? "" : ", in a party");
-    }
-
-    /** Neither kind of timer tells its delay, and the executor does not list its timers: read from their fields. */
-    private static Set<Object> timersOf(Quest quest) {
-        final Set<Object> timers = Collections.newSetFromMap(new IdentityHashMap<>());
-        timers.addAll(quest.getQuestTimers());
-        final Map<?, ?> named = (Map<?, ?>) ReflectionTestUtils.getField(quest.getTimers(), "timers");
-        named.values().forEach(holders -> timers.addAll((Collection<?>) holders));
-        return timers;
-    }
-
-    private static List<String> startedTimers(Quest quest, Set<Object> before) {
-        final List<String> started = new ArrayList<>();
-        for (Object timer : timersOf(quest)) {
-            if (!before.contains(timer)) {
-                final long delay = (long) ReflectionTestUtils.getField(timer, "time");
-                final String name =
-                        timer instanceof TimerHolder<?> holder ? String.valueOf(holder.getEvent()) : timer.toString();
-                started.add(QuestPages.masked(name) + " " + delay + " ms");
-            }
-        }
-        Collections.sort(started);
-        return started;
-    }
-
-    private static void endTimers(Quest quest, Set<Object> before) {
-        for (Object timer : timersOf(quest)) {
-            if (before.contains(timer)) {
-                continue;
-            }
-            if (timer instanceof QuestTimer questTimer) {
-                questTimer.cancel();
-            } else if (timer instanceof TimerHolder<?> holder) {
-                holder.cancelTimer();
-            }
-        }
     }
 
     private <T> T bound(Supplier<T> work) {
@@ -991,7 +884,7 @@ final class QuestRecorder {
 
     /**
      * @param notes exceptions and cases cut short
-     * @param notReached the links and timers of the source that no case came to
+     * @param notReached the links that no case came to
      */
     @Builder(toBuilder = true)
     record QuestRecord(List<String> lines, SortedSet<String> notes, SortedSet<String> notReached) {}

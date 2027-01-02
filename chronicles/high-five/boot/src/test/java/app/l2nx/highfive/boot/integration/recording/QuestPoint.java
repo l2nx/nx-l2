@@ -5,6 +5,7 @@
 package app.l2nx.highfive.boot.integration.recording;
 
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.quest.QuestStage;
 import java.util.Map;
 import java.util.Set;
 import java.util.SortedMap;
@@ -25,7 +26,7 @@ record QuestPoint(
         int level,
         Set<Rank> ranks,
         Circumstances around,
-        Byte state,
+        QuestStage state,
         Set<String> completed,
         Map<String, String> variables,
         SortedMap<Integer, Long> items,

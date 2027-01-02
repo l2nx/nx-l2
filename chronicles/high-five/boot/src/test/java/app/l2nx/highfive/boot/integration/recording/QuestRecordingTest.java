@@ -141,7 +141,7 @@ class QuestRecordingTest extends BootSmokeTest {
             Files.write(RECORDS.resolve(name + ".txt"), recorded.lines());
         }
         final Set<String> asked = quests.stream().map(Quest::getName).collect(Collectors.toCollection(TreeSet::new));
-        // A quest the old version had and this one does not load.
+        // A quest the older run had and this server does not load.
         asked.addAll(namesIn(PLANS, PLAN));
         final Set<String> missing = new TreeSet<>(asked);
         missing.removeAll(namesIn(RECORDS.toString(), ".txt"));

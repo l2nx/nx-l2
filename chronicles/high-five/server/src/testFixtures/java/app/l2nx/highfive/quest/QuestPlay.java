@@ -16,12 +16,15 @@ import app.l2nx.highfive.quest.model.QuestStates;
 import app.l2nx.highfive.quest.repository.CharacterQuestVariable;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.IntStream;
 
 /**
  * What a test does with a quest that a script may not. Everything else a test asks and does as a script does, by
  * {@link Quests#byName}; a quest whose script does not play comes from {@link Quests#defineAbandonable}. World loop only.
  */
 public final class QuestPlay {
+    private static final int LAST_NUMBER = 19_999;
+
     private QuestPlay() {}
 
     /** As if the character had just entered the game with these rows. What the player had before is gone. */
@@ -56,6 +59,14 @@ public final class QuestPlay {
     /** What the end of the quest takes from the player. */
     public static int[] itemsOf(String quest) {
         return Objects.requireNonNullElse(find(quest).getRegisteredItemIds(), new int[0]);
+    }
+
+    /** All the server knows, by number. */
+    public static List<Quest> quests() {
+        return IntStream.rangeClosed(1, LAST_NUMBER)
+                .mapToObj(ScriptManager.getInstance()::getQuest)
+                .filter(Objects::nonNull)
+                .toList();
     }
 
     private static Quest find(String quest) {

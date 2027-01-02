@@ -8,7 +8,7 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.quest.QuestStage;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -36,7 +36,7 @@ import lombok.Builder;
 record QuestStart(
         PlayerClass playerClass,
         int level,
-        byte state,
+        QuestStage state,
         int step,
         Integer memoState,
         Integer variables,
@@ -58,7 +58,7 @@ record QuestStart(
 
     private static final long MANY_ITEMS = 100_000;
     private static final long ADENA = 100_000_000;
-    // The names QuestState stores the two under.
+    // The names the two are stored under.
     private static final String STEP = "cond";
     private static final String MEMO_STATE = "memoState";
     // A script that keeps both moves them together, so few of the pairs left out can be reached.
@@ -69,7 +69,7 @@ record QuestStart(
         final QuestStart created = builder()
                 .playerClass(USUAL_CLASS)
                 .level(HIGHEST_LEVEL)
-                .state(State.CREATED)
+                .state(QuestStage.CREATED)
                 .ranks(Set.of())
                 .around(Circumstances.USUAL)
                 .completed(Set.of())
@@ -82,9 +82,10 @@ record QuestStart(
             addCreated(
                     starts, plan, created.toBuilder().completed(plan.others()).build());
         }
-        addStarted(starts, plan, created.toBuilder().state(State.STARTED).build());
-        starts.add(created.toBuilder().state(State.COMPLETED).build());
-        addWithVariables(starts, plan, created.toBuilder().state(State.STARTED).build());
+        addStarted(starts, plan, created.toBuilder().state(QuestStage.STARTED).build());
+        starts.add(created.toBuilder().state(QuestStage.COMPLETED).build());
+        addWithVariables(
+                starts, plan, created.toBuilder().state(QuestStage.STARTED).build());
         addRanked(starts, plan);
         addWithResidence(starts, plan, created);
         addBegunElsewhere(starts, plan, created);
@@ -171,14 +172,14 @@ record QuestStart(
         final QuestStart without = builder()
                 .playerClass(USUAL_CLASS)
                 .level(HIGHEST_LEVEL)
-                .state(State.CREATED)
+                .state(QuestStage.CREATED)
                 .ranks(Set.of())
                 .around(Circumstances.USUAL)
                 .completed(Set.of())
                 .items(new TreeSet<>())
                 .holds(NOTHING)
                 .build();
-        final QuestStart started = without.toBuilder().state(State.STARTED).build();
+        final QuestStart started = without.toBuilder().state(QuestStage.STARTED).build();
         for (int step : plan.steps()) {
             final QuestStart atStep = started.toBuilder().step(step).build();
             addInParty(starts, plan, without, atStep);
@@ -266,7 +267,7 @@ record QuestStart(
 
     QuestPoint point() {
         final Map<String, String> variablesOfTheQuest = new TreeMap<>();
-        if (state == State.STARTED) {
+        if (state == QuestStage.STARTED) {
             variablesOfTheQuest.put(STEP, Integer.toString(step));
         }
         if (memoState != null) {
@@ -306,8 +307,8 @@ record QuestStart(
     @Override
     public String toString() {
         final List<String> parts = new ArrayList<>();
-        parts.add(nameOf(state));
-        if (state == State.STARTED) {
+        parts.add(state.name());
+        if (state == QuestStage.STARTED) {
             parts.add("step " + step);
         }
         if (memoState != null) {
@@ -337,18 +338,9 @@ record QuestStart(
     }
 
     private String asMember() {
-        if (state == State.CREATED) {
+        if (state == QuestStage.CREATED) {
             return "without the quest";
         }
         return "at step " + step + (memoState == null ? "" : ", memo " + memoState) + ", holds " + holds;
-    }
-
-    static String nameOf(byte state) {
-        return switch (state) {
-            case State.CREATED -> "CREATED";
-            case State.STARTED -> "STARTED";
-            case State.COMPLETED -> "COMPLETED";
-            default -> throw new IllegalArgumentException("Quest state " + state);
-        };
     }
 }
