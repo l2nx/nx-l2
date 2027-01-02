@@ -374,7 +374,10 @@ public final class Q00255_Tutorial implements Script {
             case THE_FIRST_PAGE -> {
                 WAITS_FOR.set(player, ALL_FROM_THE_BEGINNING);
                 REMINDER.set(player, THE_HELPER);
-                moveBeforeTheHelper(player, FIRST_PAGE_WAITS);
+                // Nobody has sent them yet: a character begins with this step.
+                if (stepOf(player) == SENT_TO_THE_GREMLINS) {
+                    STEP.set(player, FIRST_PAGE_WAITS);
+                }
                 teachIn(player, Duration.ofSeconds(5));
             }
             case THE_HELPER -> {
@@ -841,7 +844,7 @@ public final class Q00255_Tutorial implements Script {
 
     /** Who has been to the helper already stays where they are. */
     private static void moveBeforeTheHelper(Player player, int step) {
-        if (stepOf(player) <= SENT_TO_THE_GREMLINS) {
+        if (stepOf(player) < SENT_TO_THE_GREMLINS) {
             STEP.set(player, step);
         }
     }

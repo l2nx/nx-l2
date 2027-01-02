@@ -608,6 +608,24 @@ class Q00255_TutorialTest {
             assertTold("");
         }
 
+        /** The step is seen at the Gremlin. */
+        @ParameterizedTest
+        @ValueSource(strings = {"mark 1", "report 8", "link tutorial_close_1", "link tutorial_close_2"})
+        void lessons_shouldNotTakeTheNewcomerBack_rightAfterTheFirstTalk(String lesson) {
+            begin(PlayerClass.FIGHTER);
+            play.firstTalk(player, play.npc(Village.HUMAN_FIGHTERS.helper()));
+
+            switch (lesson) {
+                case "mark 1" -> press(1);
+                case "report 8" -> report(8);
+                default -> follow("tutorial-100", lesson);
+            }
+            told.clear();
+
+            slayAGremlin();
+            assertTold("tutorial_voice_011; mark 3; drop 6353 1; sound");
+        }
+
         /** The step is seen at the helper. */
         @Test
         void marksAndLinks_shouldNotTakeTheNewcomerBack() {
