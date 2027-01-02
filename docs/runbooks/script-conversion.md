@@ -157,6 +157,11 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | a method that sets the defence or the regeneration of an NPC anew by the state of the fight | `StatChanges.put(npc, this, modifiers)`: the modifiers of one source are replaced as a whole |
 | `onAttack` that ends the blow (`TerminateReturn`) for an NPC nobody may hit | `on.npc(..).refuseSwings(npc -> ...)` |
 | `onOlympiadMatchFinish`, `addOlympiadMatchFinishId` | `on.happened(OlympiadMatchFought.class, ..)`, each match once; the defeats of the period `OlympiadRecords.defeatsOf(player)` |
+| `setOnEnterWorld(true)`, `setOnEnterWorld(false)` of a script that `TerritoryWarManager` has found by its name | `on.happened(TerritoryWarBegan.class, ..)`, `on.happened(TerritoryWarEnded.class, ..)`, and `on.players().entered(..)` with `wars.isOn()` for who comes late |
+| `TerritoryWarManager.getInstance()` in a script | `TerritoryWars`: `isOn`, `territoryOf(player)`, `fighters()`, `victors(killer, beaten)`, `givePoint(player, WarPoint.X)` for `giveTWPoint` with its numbers and `giveTWQuestPoint`, `countFallen`, `breakCatapult`, `announce`, `bringWardHome` |
+| `onDeath` of a quest that asked for it by `QuestLog.askOfDeath` | `on.happened(CreatureDied.class, death -> ..)`: every death of the server, so ask first whose it is; the killer is `null` for nobody, and a servitor when it has struck |
+| a quest without a page, which the server begins and ends: a class of its own for its name and number | `quests.defineForTheLog(name, questId)`, as many of them in one script as it needs; `quests.byName(player, name)` in place of `of(player, X.class)` |
+| `setState(STARTED)` and `setCond(1)` of a quest nobody has asked for | `progress.startUnasked()`; with `setState(STARTED, false)`, so that it is not kept for the next entry, `progress.startForNow()` |
 | `OnDayNightChange` | `on.happened(DayNightChanged.class, change -> ..)`: `change.night()` |
 | `OnCastleSiegeStart`, `OnCastleSiegeFinish` | `on.happened(CastleSiegeBegan.class, ..)`, `on.happened(CastleSiegeEnded.class, ..)`, for every castle: compare `castleId()` |
 | `addCreatureSeeId`, `addSkillSeeId`, `addRouteFinishedId`, `WalkingManager` | `on.npc(..).sees(..)`, `.skillSeen(..)`, `.routeFinished(..)`, `movements.walkRoute(..)` |

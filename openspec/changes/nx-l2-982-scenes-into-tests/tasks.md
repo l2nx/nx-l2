@@ -76,7 +76,7 @@ Tasks 9.1, 9.2, 9.4 to 9.12, 9.18 and 9.19 share no file with groups 1 to 7.
 - [ ] 5.6 A healer heals a guard that fights (design §6)
 - [ ] 5.7 `GuardsOfASiege`: archer, captain, healer, the blow back, the way home, who comes later (design §6). After group 1
 - [ ] 5.8 `GuardsOfASiege`: the end of the siege of a fort; `HeadquartersAtACastle` (design §6)
-- [ ] 5.9 `WarOfTheTerritories`: begin, kill and end (design §6)
+- [x] 5.9 `WarOfTheTerritories`: begin, kill and end (design §6)
 
 ## 6. Monsters, instances and the world
 

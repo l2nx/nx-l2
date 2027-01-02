@@ -207,10 +207,10 @@ chance comes true. The chance itself is asserted by `Bag.chanceOf`. No time has 
 | a clan hears once in twenty seconds that its headquarters are struck | `SiegeFlagTest` | struck twice, and again after 20 s: two messages | `SiegeFlag.struck`: goes on talking |
 | headquarters that are broken are out of the siege | `SiegeFlagTest` | the death takes the flag from its `SiegeClan` | `SiegeFlag.die`: no `removeFlag` |
 | a ward loses to a sword, in a war only, and not to a skill | `TerritoryWardTest` (new) | a table over `canBeHurtBy` | `TerritoryWard.canBeHurtBy`: never |
-| a catapult calls the defenders of its own territory only | `TerritoryWarSuperClassTest`, `OnAttack` | with the real `Q00729`: 36499 is that of Gludio, a fighter of territory 82 is not called | `Q00729_ProtectTheTerritoryCatapult.getTerritoryIdForThisNPCId`: one territory off |
+| a catapult calls the defenders of its own territory only | `TerritoryWarQuestsTest`, `AnNpcOfATerritory` | 36499 is that of Gludio, a fighter of territory 82 is not called | `TerritoryWarQuests.Territory.catapult`: one territory off |
 | a healer heals a guard that fights | `SiegeGuardFightTest`; once more with the real healers in `GuardsOfASiege` | a wounded friend in a fight, and one that does not fight | `SiegeGuardAI.heal`: always false |
 
-> 🤖 Machine decision, 2026-12-26: the catapult stands in `TerritoryWarSuperClassTest` of `scripts`, instead of beside the ward: the test of the ward lies in `server` and cannot see the quest. Not validated by a
+> 🤖 Machine decision, 2026-12-26: the catapult stands in `TerritoryWarQuestsTest` of `scripts`, instead of beside the ward: the test of the ward lies in `server` and cannot see the quest. Not validated by a
 > human.
 
 **Scenes,** all in `SiegeScenes` by `stageAlive`.
@@ -225,7 +225,7 @@ chance comes true. The chance itself is asserted by `Bag.chanceOf`. No time has 
 | the end of the siege of a fort leaves the guards of a castle | `GuardsOfASiege` | Gludio and the fort 101 under siege, the fort ends: the guards of Gludio stand | 10 s | `FortSiegeGuardManager.unspawnSiegeGuard`: takes every `Defender` of the world |
 | an attacker sets up either headquarters at a castle | `HeadquartersAtACastle` | the skills 247 and 326 in the siege of Giran: the flag stands and is that of the clan | 6 s each | `SiegeFlag`, constructor: no `addFlag` |
 | a planned war of the territories begins at its hour, and both owners are told | `WarOfTheTerritories` | `planWar`, then `TERRITORY_WAR_HAS_BEGUN` for both, both zones active | from 21 min before, by `skip` | `TerritoryWarManager.beginOrPlanTheNext`: no `startTerritoryWar` |
-| a real death counts for the quest of the killer | `WarOfTheTerritories` | a warsmith dies: one kill in Q00738 | 5 s | `TerritoryWarSuperClass.begin`: no `askOfDeath` |
+| a real death counts for the quest of the killer | `WarOfTheTerritories` | a warsmith dies: one kill in Q00738 | 5 s | `TerritoryWarQuests.register`: does not hear `CreatureDied` |
 | the war ends for both, and the zones rest | `WarOfTheTerritories` | `TERRITORY_WAR_HAS_ENDED`, the quests over, the zones inactive | its length, by `skip` | `TerritoryWarManager.ScheduleEndTWTask.run`: no `endTerritoryWar` |
 
 Without the attack in `SiegeGuardAI.notifyActionAttacked` a guard hits back all the same: `Attackable.addDamage` gives it the hate, and its next thought begins the fight. So the fault stands in `hit`.
@@ -710,7 +710,7 @@ Every live scene behind these points has only held points, or its other points a
 | `FlagWarTest` | `startSiege_shouldBeCancelled_whenOneOfTwoClansIsDissolvedWhileTheGatesAreOpen` |
 | `RainbowSpringsChateauTest` | `startSiege_shouldOpenTheRegistrationAgain_whenOneClanIsAlone` |
 | `CastleChamberlainTest` | `link_shouldWait_duringTheSiege`, `link_shouldWait_whileTheCastleIsFoughtOver` |
-| `TerritoryWarSuperClassTest` | `onDeath_shouldRewardOnceADay`, `onDeath_shouldRewardTheKiller_afterTheKillsAskedFor`, `setOnEnterWorld_shouldBeginTheQuestsOfAFighterInItsTurn`, the class `OnAttack` |
+| `TerritoryWarQuestsTest` | `hunt_shouldBeginAgain_onTheDayAfterItsReward`, `hunt_shouldTellEachKill_andRewardTheLastOfTheNumberDrawn`, `begin_shouldGoThroughTheFightersInTurns_andWhoLeavesHasItsTurnFirst`, the class `AnNpcOfATerritory` |
 
 #### The login server and pets (task 8.18): 4 points
 

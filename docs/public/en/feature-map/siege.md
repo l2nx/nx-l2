@@ -229,7 +229,7 @@ ID: `siege.territory-war` · Shared: **chronicle-only**
 
 Every other week, clans and players registered for a territory fight over territory wards in all castle and fortress
 zones at once; ward capture, territory quests and badges reward participants; outposts replace siege flags.
-Sub-features: registration (clan / mercenary) · territory wards · outposts · TW quests (717–729) · badges and rewards ·
+Sub-features: registration (clan / mercenary) · territory wards · outposts · TW quests (717–725, 729–738) · badges and rewards ·
 disguise transformation.
 
 | Chronicle | Present | Builds (evidence)                                                     | Difference                                                                                                                                         |
@@ -240,7 +240,7 @@ disguise transformation.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/TerritoryWarManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/TerritoryWard.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/TerritoryWard.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/TerritoryManagers/TerritoryManagers.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/territory/command/{ChangeTerritoryWarEntryHandler,ShowTerritoriesHandler}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/territory/TerritoryWarSettings.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/TerritoryWarManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/TerritoryWard.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/TerritoryWard.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/TerritoryManagers/TerritoryManagers.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/territory/command/{ChangeTerritoryWarEntryHandler,ShowTerritoriesHandler}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/territory/{TerritoryWarSettings,TerritoryWars}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/quests/TerritoryWarScripts/TerritoryWarQuests.java`
 - `mobius-ess:dist/game/data/zones/territory_war_hall.xml` (leftover)
 - `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/TerritoryStatus.java`
 - `mobius-il:dist/game/data/scripts/handlers/bypass/npc/TerritoryStatus.java`

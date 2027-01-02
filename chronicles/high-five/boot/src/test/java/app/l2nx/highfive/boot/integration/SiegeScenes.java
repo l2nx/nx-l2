@@ -65,6 +65,7 @@ import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.StoredSiegableHall;
+import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.siege.Castle;
@@ -79,11 +80,16 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.HallBattle;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.UnconnectedClients;
+import app.l2nx.highfive.network.protocol.p267.mapper.P267Messages;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.siege.FortSiegeManager;
@@ -104,6 +110,8 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
+import java.util.function.IntPredicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -2151,6 +2159,262 @@ abstract class SiegeScenes extends HighFiveServerTest {
 
         private static ClanHallSiege<?> siege() {
             return hall().getSiege();
+        }
+    }
+
+    /** The war for the territories of two castles, whose clans the scene brings. The server keeps the war it has planned. */
+    @Nested
+    @Order(3)
+    class WarOfTheTerritories {
+        private static final int GLUDIO = 1;
+        private static final int DION = 2;
+        private static final String QUEST_OF_GLUDIO = "Q00717_ForTheSakeOfTheTerritoryGludio";
+        private static final String QUEST_OF_DION = "Q00718_ForTheSakeOfTheTerritoryDion";
+        private static final String TO_PROTECT_THE_CATAPULT = "Q00729_ProtectTheTerritoryCatapult";
+        private static final String HUNT_FOR_WARSMITHS = "Q00738_DestroyKeyTargets";
+        private static final int CATAPULT_OF_GLUDIO = 36_499;
+        private static final Location BY_THE_CATAPULT = new Location(-51_650, 156_100, -2_057);
+        /** Who fights for Gludio and who for Dion take turns. */
+        private static final List<String> THREE_HUNDRED =
+                IntStream.range(0, 300).mapToObj(number -> "fighter" + number).toList();
+
+        private static final Duration LENGTH_OF_A_WAR = Duration.ofHours(2);
+        private static final Duration UNTIL_ALL_SEE_EACH_OTHER = Duration.ofSeconds(10);
+        private static final List<String> COURSE_OF_THE_WAR = List.of(
+                "scheduledStartTWTask",
+                "scheduledEndTWTask",
+                "scheduledRewardOnlineTask",
+                "twStart",
+                "registrationOver",
+                "registered",
+                "fighting",
+                "lastWar",
+                "nextWar");
+
+        @Autowired
+        JdbcClient jdbc;
+
+        @Test
+        void war_shouldBeginAtItsHour_countTheSlain_andEndWithItsQuests() {
+            inTwoCastles((ofGludio, ofDion) -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    ofGludio.join(fight.player("gludio", PlayerClass.WARLORD, 80, 0));
+                    ofDion.join(fight.player("dion", PlayerClass.WARSMITH, 80, 50));
+                });
+                fight.record();
+                fight.act(() -> war().planWar(ClockBridge.wallMillis()
+                        + Duration.ofMinutes(21).toMillis()));
+                for (int minute = 0; minute < 20; minute++) {
+                    fight.play(Duration.ofSeconds(1));
+                    fight.skip(Duration.ofSeconds(59));
+                }
+                fight.require(
+                        "the channel is open, the war has not begun",
+                        () -> war().isTWChannelOpen() && !war().isTWInProgress());
+                fight.play(Duration.ofSeconds(1));
+                fight.skip(Duration.ofSeconds(59));
+                fight.play(Duration.ofSeconds(1));
+                fight.require("both are told", () -> isTold(fight, MessageKey.TERRITORY_WAR_HAS_BEGUN));
+                fight.require("both castles are fought for", () -> areFoughtFor(true));
+                fight.require(
+                        "each has the quest of its own territory",
+                        () -> isOn(fight, "gludio", QUEST_OF_GLUDIO)
+                                && !isOn(fight, "gludio", QUEST_OF_DION)
+                                && isOn(fight, "dion", QUEST_OF_DION));
+
+                fight.act(() -> fight.<Player>creature("dion").doDie(fight.<Player>creature("gludio")));
+                fight.play(Duration.ofSeconds(5));
+                fight.require(
+                        "one of the enemies is slain",
+                        () -> progress(fight, "gludio", HUNT_FOR_WARSMITHS).get(QuestCounter.named("kill")) == 1);
+
+                fight.skip(LENGTH_OF_A_WAR);
+                fight.play(Duration.ofSeconds(2));
+                fight.require("both are told of the end", () -> isTold(fight, MessageKey.TERRITORY_WAR_HAS_ENDED));
+                fight.require("the castles have their rest", () -> !war().isTWInProgress() && areFoughtFor(false));
+                fight.require(
+                        "the quests of the war are over",
+                        () -> !isOn(fight, "gludio", QUEST_OF_GLUDIO) && !isOn(fight, "dion", QUEST_OF_DION));
+                fight.require("a hunt waits for the next war", () -> isOn(fight, "gludio", HUNT_FOR_WARSMITHS));
+                fight.skip(Duration.ofMinutes(11));
+                fight.require("the channel is closed", () -> !war().isTWChannelOpen());
+            }));
+        }
+
+        @Test
+        void war_shouldBeginAndEndForThreeHundred_whileNoPassOfTheWorldTakesTooLong() {
+            PassWatch.requireShortPasses(this::fightWithThreeHundred);
+        }
+
+        private void fightWithThreeHundred(PassWatch passes) {
+            inTwoCastles((ofGludio, ofDion) ->
+                    RecordedFight.stageForMeasuring(context, StatScenario::player, 7, fight -> {
+                        for (int number = 0; number < THREE_HUNDRED.size(); number++) {
+                            final String name = THREE_HUNDRED.get(number);
+                            final Side side = isOfGludio(number) ? ofGludio : ofDion;
+                            fight.act(() -> {
+                                final Player fighter = fight.player(name, PlayerClass.WARLORD, 80, 0);
+                                fighter.setInvul(true);
+                                side.join(fighter);
+                                fighter.teleToLocation(BY_THE_CATAPULT, 0, 0);
+                                fighter.onTeleported();
+                            });
+                        }
+                        fight.play(UNTIL_ALL_SEE_EACH_OTHER);
+                        fight.act(() -> war().planWar(ClockBridge.wallMillis()
+                                + Duration.ofMinutes(1).toMillis()));
+                        fight.play(Duration.ofSeconds(2));
+                        fight.skip(Duration.ofSeconds(57));
+                        passes.play(fight, THREE_HUNDRED, "the war begins", Duration.ofSeconds(10), () -> {});
+                        fight.require(
+                                "everybody has the quest of its territory",
+                                () -> areOn(
+                                        fight,
+                                        _ -> true,
+                                        number -> isOfGludio(number) ? QUEST_OF_GLUDIO : QUEST_OF_DION));
+
+                        passes.play(
+                                fight,
+                                THREE_HUNDRED,
+                                "the first blow at the catapult",
+                                Duration.ofSeconds(5),
+                                () -> strikeTheCatapult(fight, 1));
+                        fight.require(
+                                "its defenders are called",
+                                () -> areOn(fight, WarOfTheTerritories::isOfGludio, _ -> TO_PROTECT_THE_CATAPULT));
+                        passes.play(
+                                fight,
+                                THREE_HUNDRED,
+                                "the catapult falls",
+                                Duration.ofSeconds(10),
+                                () -> strikeTheCatapult(
+                                        fight, World.getNpc(CATAPULT_OF_GLUDIO).getMaxHp()));
+                        fight.require(
+                                "its castle is open",
+                                () -> castle(GLUDIO).getDoors().stream().allMatch(Door::isOpen));
+
+                        fight.skip(LENGTH_OF_A_WAR.minusSeconds(40));
+                        fight.play(Duration.ofSeconds(1));
+                        passes.play(fight, THREE_HUNDRED, "the war ends", Duration.ofSeconds(30), () -> {});
+                        fight.require("it is over", () -> !war().isTWInProgress() && areFoughtFor(false));
+                        fight.require(
+                                "and its quests with it",
+                                () -> THREE_HUNDRED.stream()
+                                        .noneMatch(name -> isOn(fight, name, QUEST_OF_GLUDIO)
+                                                || isOn(fight, name, QUEST_OF_DION)
+                                                || isOn(fight, name, TO_PROTECT_THE_CATAPULT)));
+                    }));
+        }
+
+        /** The clan of a castle, for as long as a scene plays. */
+        private final class Side {
+            private final int castleId;
+            private final Clan clan;
+
+            private Side(int castleId, UUID row) {
+                this.castleId = castleId;
+                clan = new Clan(IdManager.getInstance().handleOf(row), row, "Castle " + castleId);
+                clans().put(clan.getId(), clan);
+                clan.setCastleId(castleId);
+                own(clan);
+            }
+
+            private void join(Player player) {
+                clan.addClanMember(player, 0);
+                if (clan.getLeader() == null) {
+                    clan.setLeader(clan.getClanMember(player.getObjectId()));
+                }
+                RelationUpdates.changedBothWays(player);
+            }
+
+            private void leave() {
+                own(null);
+                clans().remove(clan.getId());
+            }
+
+            /** Without what is stored of the castle and played to its new owner. */
+            private void own(Clan owner) {
+                ReflectionTestUtils.setField(castle(castleId), "ownerId", owner == null ? 0 : owner.getId());
+                war().getTerritory(castleId).setOwnerClan(owner);
+            }
+        }
+
+        /** The loop of the server waits meanwhile, and its timers with it. */
+        private void inTwoCastles(BiConsumer<Side, Side> scene) {
+            final UUID gludio = insertClan();
+            final UUID dion = insertClan();
+            onLoop(() -> {
+                final Map<String, Object> ofTheServer = new HashMap<>();
+                COURSE_OF_THE_WAR.forEach(field -> ofTheServer.put(field, ReflectionTestUtils.getField(war(), field)));
+                ReflectionTestUtils.setField(war(), "scheduledStartTWTask", null);
+                ReflectionTestUtils.setField(war(), "twStart", war().getTWStart());
+                final Side ofGludio = new Side(GLUDIO, gludio);
+                final Side ofDion = new Side(DION, dion);
+                try {
+                    scene.accept(ofGludio, ofDion);
+                } finally {
+                    if (war().isTWInProgress()) {
+                        ReflectionTestUtils.invokeMethod(war(), "end");
+                    }
+                    ofGludio.leave();
+                    ofDion.leave();
+                    ofTheServer.forEach((field, value) -> ReflectionTestUtils.setField(war(), field, value));
+                }
+                return null;
+            });
+        }
+
+        private UUID insertClan() {
+            final UUID id = EntityIds.next();
+            jdbc.sql("INSERT INTO clans (id, name, leader_character_id) VALUES (?, ?, ?)")
+                    .params(id, "t" + id.toString().replace("-", "").substring(17), insertCharacter(jdbc))
+                    .update();
+            return id;
+        }
+
+        private static boolean isOfGludio(int number) {
+            return number % 2 == 0;
+        }
+
+        /** By one who fights for Dion. */
+        private static void strikeTheCatapult(RecordedFight fight, double damage) {
+            World.getNpc(CATAPULT_OF_GLUDIO).reduceCurrentHp(damage, fight.creature(THREE_HUNDRED.get(1)), null);
+        }
+
+        private static boolean isTold(RecordedFight fight, MessageKey key) {
+            final String line = "62%08x".formatted(Integer.reverseBytes(P267Messages.id(key)));
+            return fight.got("gludio", line) && fight.got("dion", line);
+        }
+
+        private QuestProgress progress(RecordedFight fight, String name, String quest) {
+            return context.getBean(Quests.class).byName(fight.creature(name), quest);
+        }
+
+        private boolean isOn(RecordedFight fight, String name, String quest) {
+            return progress(fight, name, quest).isStarted();
+        }
+
+        private boolean areOn(RecordedFight fight, IntPredicate who, IntFunction<String> quest) {
+            return IntStream.range(0, THREE_HUNDRED.size())
+                    .filter(who)
+                    .allMatch(number -> isOn(fight, THREE_HUNDRED.get(number), quest.apply(number)));
+        }
+
+        private static boolean areFoughtFor(boolean foughtFor) {
+            return Stream.of(GLUDIO, DION).allMatch(id -> castle(id).getZone().isActive() == foughtFor);
+        }
+
+        private static Castle castle(int id) {
+            return CastleManager.getInstance().getCastleById(id);
+        }
+
+        private static TerritoryWarManager war() {
+            return TerritoryWarManager.getInstance();
+        }
+
+        @SuppressWarnings("unchecked")
+        private static Map<Integer, Clan> clans() {
+            return (Map<Integer, Clan>) ReflectionTestUtils.getField(ClanTable.getInstance(), "clans");
         }
     }
 

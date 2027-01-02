@@ -63,7 +63,6 @@ class PlayerWalkArchitectureTest {
                     "mechanics.punishment.PunishmentTask",
                     "mechanics.sevensigns.SevenSigns",
                     "mechanics.sevensigns.SevenSignsFestival",
-                    "scripts.quests.TerritoryWarScripts.TerritoryWarSuperClass",
                     "taskmanagers.GameTimeTaskManager",
                     // The timetable of five boats. Within 20,000 of a dock are some 7,000 cells of the world (counted,
                     // not measured): no

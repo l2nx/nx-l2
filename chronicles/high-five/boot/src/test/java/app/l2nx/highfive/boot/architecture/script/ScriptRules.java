@@ -56,7 +56,7 @@ final class ScriptRules {
     private static final String NETWORK = "app.l2nx.highfive.network..";
     /** To tell a player something changes nothing of the game. */
     private static final Pattern READS = Pattern.compile(
-            "tell|(get|is|has|can|calculateDistance|calculateDirection)([A-Z0-9].*)?|equals|hashCode|toString");
+            "tell|controller|(get|is|has|can|calculateDistance|calculateDirection)([A-Z0-9].*)?|equals|hashCode|toString");
 
     private static final List<Class<?>> GAME_STATE =
             List.of(WorldObject.class, Item.class, Party.class, Clan.class, Instance.class);
