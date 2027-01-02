@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.ForestOfTheDead;
 
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.period.DayNightChanged;
@@ -52,12 +53,14 @@ public final class EilhalderVonHellmann implements Script {
 
     @Override
     public void register(ScriptRegistration on) {
-        on.happened(DayNightChanged.class, this::change);
+        // The change that began this night was told before there was a script.
+        on.whenLoaded(() -> follow(GameTime.isNight()));
+        on.happened(DayNightChanged.class, change -> follow(change.night()));
     }
 
-    private void change(DayNightChanged change) {
+    private void follow(boolean night) {
         final Npc eilhalder = spawns.find(EILHALDER_VON_HELLMANN);
-        if (!change.night()) {
+        if (!night) {
             if (eilhalder != null) {
                 leave(eilhalder);
             }

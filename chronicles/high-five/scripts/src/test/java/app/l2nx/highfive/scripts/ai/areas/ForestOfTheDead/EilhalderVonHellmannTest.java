@@ -60,6 +60,23 @@ class EilhalderVonHellmannTest {
         verify(spawns).spawn(EILHALDER, PLACE);
     }
 
+    /** The clock of the test begins at midnight of the game: it is night for an hour. */
+    @Test
+    void start_shouldBringHim_atNight() {
+        play.start();
+
+        verify(spawns).spawn(EILHALDER, PLACE);
+    }
+
+    @Test
+    void start_shouldBringNobody_byDay() {
+        play.pass(Duration.ofHours(1));
+
+        play.start();
+
+        verify(spawns, never()).spawn(anyInt(), any());
+    }
+
     @Test
     void night_shouldBringNobody_whileHeStandsThere() {
         stands();
