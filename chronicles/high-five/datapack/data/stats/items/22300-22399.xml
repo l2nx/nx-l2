@@ -32,6 +32,9 @@
 			<stat type="mDef">94</stat>
 			<stat type="maxMp">37</stat>
 		</stats>
+		<skills>
+			<skill id="3558" level="1" /> <!-- Earring of Antharas -->
+		</skills>
 	</item>
 	<item id="22303" type="Armor" name="Antharas's Earring - 7-day limited period (event)">
 		<!-- MP +37, resistance to Bleed +40%, Bleed attack rate +40%, increases heal amount, vampiric rage effect, resistance to Stun/Mental attacks +30%, Stun/Mental attack rate +30%, decreases MP consumption, and increases heal amount and resistance to Earth. Only one effect is applied when two of the same earrings are equipped. Cannot be exchanged or dropped. Can be destroyed. Can be stored in a private warehouse. -->
@@ -48,6 +51,9 @@
 			<stat type="mDef">94</stat>
 			<stat type="maxMp">37</stat>
 		</stats>
+		<skills>
+			<skill id="3558" level="1" /> <!-- Earring of Antharas -->
+		</skills>
 	</item>
 	<item id="22304" type="Armor" name="Baium's Ring - 3-day limited period (event)">
 		<!-- MP +21, resistance to Poison +40%, Poison attack rate +40%, resistance to Hold +30%, Hold attack rate +30%, and increases Accuracy, Critical Damage, P. Atk., and Casting Spd. Only one effect is applied when two of the same ring are equipped. Cannot be exchanged or dropped. Can be destroyed. Can be stored in a private warehouse. -->
@@ -64,6 +70,9 @@
 			<stat type="mDef">48</stat>
 			<stat type="maxMp">21</stat>
 		</stats>
+		<skills>
+			<skill id="3561" level="1" /> <!-- Ring of Baium -->
+		</skills>
 	</item>
 	<item id="22305" type="Armor" name="Baium's Ring - 7-day limited period (event)">
 		<!-- MP +21, resistance to Poison +40%, Poison attack rate +40%, resistance to Hold +30%, Hold attack rate +30%, and increases Accuracy, Critical Damage, P. Atk., and Casting Spd. Only one effect is applied when two of the same ring are equipped. -->
@@ -78,6 +87,9 @@
 			<stat type="mDef">48</stat>
 			<stat type="maxMp">21</stat>
 		</stats>
+		<skills>
+			<skill id="3561" level="1" /> <!-- Ring of Baium -->
+		</skills>
 	</item>
 	<item id="22306" type="EtcItem" name="Scroll: Enchant Weapon (S-Grade) - Event">
 		<!-- Increases P. Atk. by 5 for S-grade one-handed sword, one-handed blunt, dagger, spear, and other weapons when enchanted. Increases P. Atk. by 6 for two-handed sword, two-handed blunt, dualsword, and two-handed combat weapon. Increases P. Atk. by 10 for bow weapons. Increases M. Atk. by 4 for all weapons. P. Atk./M. Atk. increase by double starting at +4. -->

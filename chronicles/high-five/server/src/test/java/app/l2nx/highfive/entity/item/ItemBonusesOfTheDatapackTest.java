@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -28,12 +29,21 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 /** The comment of an item is the hint the client shows for it. */
-class WeaponBonusesOfTheDatapackTest {
+class ItemBonusesOfTheDatapackTest {
     private static final String SOUL_CRYSTAL = "<Soul Crystal Enhancement>";
     private static final String ABILITY = "Special Ability: ";
 
     /** Critical rate against players only: no skill gives it, and no player can get the weapon. */
     private static final int METEOR_SHOWER_P_FOCUS = 4758;
+
+    private static final Set<String> BOSS_JEWELS = Set.of(
+            "icon.accessory_earring_of_antaras_i00",
+            "icon.accessory_necklace_of_valakas_i00",
+            "icon.accessory_ring_of_baium_i00",
+            "icon.accessory_earring_of_zaken_i00",
+            "icon.accessory_ring_of_queen_ant_i00",
+            "icon.accessory_earring_of_orfen_i00",
+            "icon.accessory_ring_of_core_i00");
 
     private static List<WeaponRow> weapons;
     private static Map<String, WeaponRow> byName;
@@ -100,6 +110,28 @@ class WeaponBonusesOfTheDatapackTest {
                 .filteredOn(weapon -> !weapon.hasOneOf(ItemSkillType.EQUIPPED_ENCHANT))
                 .extracting(WeaponRow::id)
                 .isEmpty();
+    }
+
+    /** A jewel that is lent for some days looks as the one of the boss does, and does what it does. */
+    @Test
+    void jewelOfABoss_shouldHaveTheSkillOfItsKin() throws IOException {
+        final List<Element> jewels = rows("data/stats/items", "item").stream()
+                .filter(item -> icon(item) != null && BOSS_JEWELS.contains(icon(item)))
+                .toList();
+
+        assertThat(jewels).hasSizeGreaterThan(BOSS_JEWELS.size());
+        assertThat(jewels)
+                .filteredOn(jewel -> children(jewel, "skills").findAny().isEmpty())
+                .extracting(jewel -> jewel.getAttribute("id"))
+                .isEmpty();
+    }
+
+    private static String icon(Element item) {
+        return children(item, "set")
+                .filter(set -> set.getAttribute("name").equals("icon"))
+                .map(set -> set.getAttribute("val"))
+                .findFirst()
+                .orElse(null);
     }
 
     private static boolean hasItsBonus(WeaponRow weapon) {
