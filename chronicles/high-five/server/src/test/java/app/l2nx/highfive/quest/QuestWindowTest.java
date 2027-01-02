@@ -9,15 +9,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -145,18 +142,13 @@ class QuestWindowTest {
     }
 
     @Test
-    void talk_shouldTakeTheOldRoute_whenNoNewScriptOwnsTheName() {
-        final Npc npc = play.npc(GIVER);
-        final Quest old = mock(Quest.class);
-        when(old.getName()).thenReturn("Q00021_Old");
-        when(old.getId()).thenReturn(21);
-        when(scripts.owns("Q00021_Old")).thenReturn(false);
-        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(old));
+    void talk_shouldShowThatThereIsNothing_whenTheQuestIsInTheLogAlone() {
+        WorldLoopExtension.runInPass(() -> quests.defineForTheLog("Q00021_InTheLog", 21));
+        when(scripts.owns("Q00021_InTheLog")).thenReturn(false);
 
-        talk(npc, "Q00021_Old");
+        talk(play.npc(GIVER), "Q00021_InTheLog");
 
-        verify(old).notifyTalk(npc, player);
-        verify(scripts, never()).talk(any(), any(), any());
+        assertThat(play.pagesOf(player)).containsExactly("noquest.htm");
     }
 
     @Test

@@ -43,7 +43,7 @@ import java.util.TreeSet;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** The quest list of an NPC and the talk about one quest, for old and new scripts alike. */
+/** The quest list of an NPC and the talk about one quest. */
 @Component
 @RequiredArgsConstructor
 class QuestWindow {
@@ -79,13 +79,7 @@ class QuestWindow {
             return;
         }
 
-        if (scripts.owns(scriptName)) {
-            if (!scripts.talk(scriptName, player, npc)) {
-                Talk.showNothingHere(player, npc);
-            }
-        } else if (quest != null) {
-            quest.notifyTalk(npc, player);
-        } else {
+        if (!scripts.owns(scriptName) || !scripts.talk(scriptName, player, npc)) {
             Talk.showNothingHere(player, npc);
         }
     }

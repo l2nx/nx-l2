@@ -5,19 +5,15 @@
 package app.l2nx.highfive.script;
 
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.DialogAction.FollowScriptLink;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
 
 class FollowScriptLinkHandlerTest {
     private final Scripts scripts = mock(Scripts.class);
@@ -25,55 +21,30 @@ class FollowScriptLinkHandlerTest {
     private final Player player = mock(Player.class);
     private final Npc npc = mock(Npc.class);
 
-    private MockedStatic<OldScriptEvents> old;
-
-    @BeforeEach
-    void setUp() {
-        old = mockStatic(OldScriptEvents.class);
-    }
-
-    @AfterEach
-    void closeStatics() {
-        old.close();
-    }
-
     @Test
-    void follow_shouldClickInTheNewScript_whenItOwnsTheName() {
+    void follow_shouldClickInTheScript_whenItOwnsTheName() {
         when(scripts.owns("Vault")).thenReturn(true);
 
         handler.follow(player, npc, new FollowScriptLink("Vault", "open"), "5");
 
         verify(scripts).click("Vault", "open", player, npc, "5");
-        old.verifyNoInteractions();
     }
 
     @Test
-    void follow_shouldClickWithoutAnNpc_whenANewScriptIsNamedOnAPageOfNoNpc() {
+    void follow_shouldClickWithoutAnNpc_whenThePageHasNoNpc() {
         when(scripts.owns("Vault")).thenReturn(true);
 
         handler.follow(player, null, new FollowScriptLink("Vault", "open"), null);
 
         verify(scripts).click("Vault", "open", player);
-        old.verifyNoInteractions();
     }
 
     @Test
-    void follow_shouldPassTheInputInTheEvent_whenTheScriptIsAnOldOne() {
-        handler.follow(player, npc, new FollowScriptLink("Vault", "withdraw"), "5");
+    void follow_shouldDoNothing_whenNoScriptOwnsTheName() {
+        handler.follow(player, npc, new FollowScriptLink("Vault", "open"), "5");
+        handler.follow(player, null, new FollowScriptLink("Vault", "open"), null);
 
-        old.verify(() -> OldScriptEvents.send(player, "Vault", "withdraw 5", npc));
-    }
-
-    @Test
-    void follow_shouldAskAnOldScriptOnce_whenThePageHasNoNpc() {
-        try (MockedStatic<EventDispatcher> dispatchers = mockStatic(EventDispatcher.class)) {
-            final EventDispatcher dispatcher = mock(EventDispatcher.class);
-            dispatchers.when(EventDispatcher::getInstance).thenReturn(dispatcher);
-
-            handler.follow(player, null, new FollowScriptLink("ClassMaster", "clanlevelup"), null);
-
-            old.verify(() -> OldScriptEvents.send(player, "ClassMaster", "clanlevelup", null));
-            verifyNoInteractions(dispatcher);
-        }
+        verify(scripts, times(2)).owns("Vault");
+        verifyNoMoreInteractions(scripts);
     }
 }

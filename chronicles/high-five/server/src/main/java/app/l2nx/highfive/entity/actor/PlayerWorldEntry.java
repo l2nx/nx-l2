@@ -111,7 +111,6 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.penalty.LoadPenalty;
 import app.l2nx.highfive.quest.QuestLog;
-import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.security.ClientHardware;
 import app.l2nx.highfive.shortcut.Macros;
 import app.l2nx.highfive.shortcut.Shortcuts;
@@ -361,8 +360,6 @@ public final class PlayerWorldEntry {
         showWhatItHas(player);
 
         QuestLog.open(player);
-        OldScriptEvents.enter(player);
-
         QuestLog.show(player);
         if (GameSettings.TELEPORT.get().protection().afterEntry().isPositive()) {
             ArrivalProtection.SPAWN.begin(player);

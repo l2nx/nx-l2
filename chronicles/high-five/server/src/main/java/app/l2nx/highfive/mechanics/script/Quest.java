@@ -121,7 +121,6 @@ import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.PartyDraw;
 import app.l2nx.highfive.quest.Quests;
-import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.scripting.ScriptEngine;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.util.StatSet;
@@ -449,23 +448,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     }
 
     /**
-     * @param npc
-     * @param player
-     */
-    public void notifyTalk(Npc npc, Player player) {
-        String res = null;
-        try {
-            res = onTalk(npc, player);
-        } catch (Exception e) {
-            showError(player, e);
-            return;
-        }
-
-        OldScriptEvents.turnTo(player, npc);
-        showResult(player, res, npc);
-    }
-
-    /**
      * Override the default NPC dialogs when a quest defines this for the given NPC.<br>
      * Note: If the default html for this npc needs to be shown, onFirstTalk should call npc.showChatWindow(player) and then return null.
      * @param npc the NPC whose dialogs to override
@@ -602,15 +584,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      */
     public String onEvent(String event, Npc npc, Player player) {
         return null;
-    }
-
-    /**
-     * An event link on a page that no NPC opened.
-     *
-     * @return whether the script has answered it, else it goes to the script with the NPC near the player
-     */
-    public boolean onEventWithoutNpc(String event, Player player) {
-        return false;
     }
 
     /**

@@ -30,17 +30,13 @@ class FollowScriptLinkHandler implements DialogActionHandler<FollowScriptLink> {
     @Override
     public void follow(Player player, Npc npc, FollowScriptLink action, String input) {
         if (!scripts.owns(action.script())) {
-            followOld(player, npc, action, input);
-        } else if (npc == null) {
+            return;
+        }
+
+        if (npc == null) {
             scripts.click(action.script(), action.event(), player);
         } else {
             scripts.click(action.script(), action.event(), player, npc, input);
         }
-    }
-
-    /** An old script finds the input in the text of the event. */
-    private static void followOld(Player player, Npc npc, FollowScriptLink action, String input) {
-        final String event = (input == null) ? action.event() : action.event() + " " + input;
-        OldScriptEvents.send(player, action.script(), event, npc);
     }
 }

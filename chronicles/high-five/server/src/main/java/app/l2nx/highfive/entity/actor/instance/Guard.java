@@ -36,7 +36,6 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.world.combat.Disposition;
 
 /**
@@ -101,10 +100,6 @@ public class Guard extends Attackable {
                     player.getAI().setIntentionInteract(this);
                 } else {
                     Talks.turnTo(player, this);
-
-                    if (hasListener(EventType.ON_NPC_QUEST_START)) {
-                        OldScriptEvents.turnTo(player, this);
-                    }
 
                     if (hasListener(EventType.ON_NPC_FIRST_TALK)) {
                         if (EventDispatcher.getInstance().hasListener(EventType.ON_NPC_FIRST_TALK, this)) {

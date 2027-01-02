@@ -17,7 +17,7 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** The scripts written against {@link Script}, by name. A name not found here belongs to an old script or to nobody. */
+/** The scripts written against {@link Script}, by name. */
 @Component
 @SingleWriter
 @RequiredArgsConstructor
