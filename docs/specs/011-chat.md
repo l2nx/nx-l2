@@ -75,15 +75,14 @@ public record ChatChannel(
         ChatType type,
         Function<Player, ChatRefusal> refusal,          // why he may not speak now, null when he may
         Function<Player, Collection<Player>> audience,  // who may hear him, himself included
-        Factions factions,                              // ANY, OWN or SCRAMBLED
         boolean heardByWhoIgnores,                      // a petition: the listener asked for the talk himself
         BiConsumer<Player, ChatMessage> archive) {}     // a petition keeps its lines
 ```
 
 - **D9. What channels have in common is done once, in one order.** `SendChat` checks length, chat ban, jail and the
   markup of the line, and takes the side of a petition from the consultation, not from the client. `ChatChannels.say`
-  asks the channel for a refusal (membership, level, pace), takes its audience, drops who ignores the speaker, applies
-  the faction rule and delivers. A channel can neither skip a check nor deliver by itself.
+  asks the channel for a refusal (membership, level, pace), takes its audience, drops who ignores the speaker and
+  delivers. A channel can neither skip a check nor deliver by itself.
 - **D10. The owner of the audience registers the channel** as a Spring bean. `chat` owns what belongs to nobody: general,
   shout, trade, hero (`OpenChannels`). Those of party, command channel, match room, clan, alliance, siege side and
   petition move to their modules once these exist; until then they stand together in `handler.GroupChannels`. Two beans
@@ -91,22 +90,22 @@ public record ChatChannel(
 - **D11. A whisper is no channel.** It has one named receiver and rules about him (refuses messages, is offline, sits in
   jail). It is the second branch of the command, after the same checks of the speaker.
 - **D12. A dot command is no talk.** It is taken out of general chat right after the length check, by the shared parser
-  `CommandLine`: before the ban, as always, and before the chat log, since it may hold a password.
+  `CommandLine`: before the ban, as always, and before the chat log.
 - **D13. A regional channel costs its listeners.** Shout and trade ask `World.forEachPlayerInMapRegion`. The method comes
   with this delivery and may walk the players at first; the index behind it is a change of `World`.
 - **D14. A new chronicle or client adds a channel by a bean,** not by a branch in the command.
 
-| Channel | Who speaks | Who hears | Level | Pace | Factions |
-| --- | --- | --- | --- | --- | --- |
-| general | everybody | who sees the speaker within 1,250 | `l2nx.chat.min-level` | none | the other side gets scrambled text |
-| shout | everybody without a cursed weapon; game masters only, or nobody, as `l2nx.chat.shout` says | the map region and instance, or the server | `l2nx.chat.min-level` | global, server-wide only | own |
-| trade | as shout, by `l2nx.chat.trade` | as shout | 20 | as shout | own |
-| hero | heroes, game masters | the server | none | hero, 10 s | own |
-| party, clan, alliance | members | members online | none | none | all |
-| command channel, two types | leader, party leaders | its members | none | none | all |
-| match room | members | members | none | none | own |
-| battlefield | a side while the channel is open | the same side | none | none | all |
-| petition, two types | the two of a consultation | the same two | none | none | all |
+| Channel | Who speaks | Who hears | Level | Pace |
+| --- | --- | --- | --- | --- |
+| general | everybody | who sees the speaker within 1,250 | `l2nx.chat.min-level` | none |
+| shout | everybody without a cursed weapon; game masters only, or nobody, as `l2nx.chat.shout` says | the map region and instance, or the server | `l2nx.chat.min-level` | global, server-wide only |
+| trade | as shout, by `l2nx.chat.trade` | as shout | 20 | as shout |
+| hero | heroes, game masters | the server | none | hero, 10 s |
+| party, clan, alliance | members | members online | none | none |
+| command channel, two types | leader, party leaders | its members | none | none |
+| match room | members | members | none | none |
+| battlefield | a side while the channel is open | the same side | none | none |
+| petition, two types | the two of a consultation | the same two | none | none |
 
 **What players notice.** The scripts disagree on small things; one rule for all replaces them:
 
@@ -121,8 +120,8 @@ public record ChatChannel(
   comes back to his petition hears the game master again; before, he could speak but heard nobody.
 - With a cursed weapon in hand, a refused shout or trade line tells first of a chat ban, the jail or a low level.
 - The speaker hears his own line on every channel. Before, on most of them it was lost for a player who refuses all
-  messages; with faction chat on, one without a faction lost it on shout, trade, hero and the match room.
-- Spaces between the dot and the name of a dot command do not matter: `. changepassword` was spoken aloud before.
+  messages.
+- Spaces between the dot and the name of a dot command do not matter: `. lang` was spoken aloud before.
 - A shout reaches players the speaker himself ignores. Only shout held them back.
 
 **Rejected**

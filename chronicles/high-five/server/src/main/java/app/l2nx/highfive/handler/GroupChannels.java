@@ -24,7 +24,6 @@
 package app.l2nx.highfive.handler;
 
 import app.l2nx.highfive.chat.ChatChannel;
-import app.l2nx.highfive.chat.ChatChannel.Factions;
 import app.l2nx.highfive.chat.ChatRefusal;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -50,7 +49,8 @@ import org.springframework.context.annotation.Configuration;
 class GroupChannels {
     @Bean
     ChatChannel partyChannel() {
-        return ofGroup(ChatType.PARTY)
+        return ChatChannel.builder()
+                .type(ChatType.PARTY)
                 .refusal(speaker -> speaker.isInParty() ? null : ChatRefusal.of(ServerText.NOT_IN_PARTY))
                 .audience(speaker -> speaker.getParty().getMembers())
                 .build();
@@ -58,7 +58,8 @@ class GroupChannels {
 
     @Bean
     ChatChannel commandChannelOfPartyLeaders() {
-        return ofGroup(ChatType.PARTYROOM_ALL)
+        return ChatChannel.builder()
+                .type(ChatType.PARTYROOM_ALL)
                 .refusal(silentUnless(speaker ->
                         isInCommandChannel(speaker) && speaker.getParty().isLeader(speaker)))
                 .audience(speaker -> speaker.getParty().getCommandChannel().getMembers())
@@ -67,7 +68,8 @@ class GroupChannels {
 
     @Bean
     ChatChannel commandChannelOfItsLeader() {
-        return ofGroup(ChatType.PARTYROOM_COMMANDER)
+        return ChatChannel.builder()
+                .type(ChatType.PARTYROOM_COMMANDER)
                 .refusal(silentUnless(speaker -> isInCommandChannel(speaker)
                         && speaker.getParty().getCommandChannel().getLeader().equals(speaker)))
                 .audience(speaker -> speaker.getParty().getCommandChannel().getMembers())
@@ -76,25 +78,26 @@ class GroupChannels {
 
     @Bean
     ChatChannel matchRoomChannel(MatchingRooms rooms) {
-        return ofGroup(ChatType.PARTYMATCH_ROOM)
+        return ChatChannel.builder()
+                .type(ChatType.PARTYMATCH_ROOM)
                 .refusal(silentUnless(MatchingRooms::isInRoom))
                 .audience(speaker -> rooms.roomOf(speaker).members())
-                .factions(Factions.OWN)
                 .build();
     }
 
     @Bean
     ChatChannel channelRoomChannel(ChannelRooms rooms) {
-        return ofGroup(ChatType.MPCC_ROOM)
+        return ChatChannel.builder()
+                .type(ChatType.MPCC_ROOM)
                 .refusal(silentUnless(speaker -> rooms.roomOf(speaker) != null))
                 .audience(speaker -> rooms.roomOf(speaker).members())
-                .factions(Factions.OWN)
                 .build();
     }
 
     @Bean
     ChatChannel clanChannel() {
-        return ofGroup(ChatType.CLAN)
+        return ChatChannel.builder()
+                .type(ChatType.CLAN)
                 .refusal(speaker -> speaker.getClan() == null ? ChatRefusal.of(ServerText.NOT_IN_CLAN) : null)
                 .audience(speaker -> speaker.getClan().getOnlineMembers(0))
                 .build();
@@ -102,7 +105,8 @@ class GroupChannels {
 
     @Bean
     ChatChannel allianceChannel() {
-        return ofGroup(ChatType.ALLIANCE)
+        return ChatChannel.builder()
+                .type(ChatType.ALLIANCE)
                 .refusal(speaker ->
                         (speaker.getClan() == null) || (speaker.getClan().getAllyId() == 0)
                                 ? ChatRefusal.of(ServerText.NOT_IN_ALLIANCE)
@@ -113,7 +117,8 @@ class GroupChannels {
 
     @Bean
     ChatChannel battlefieldChannel() {
-        return ofGroup(ChatType.BATTLEFIELD)
+        return ChatChannel.builder()
+                .type(ChatType.BATTLEFIELD)
                 .refusal(silentUnless(
                         speaker -> TerritoryWarManager.getInstance().getRegisteredTerritoryId(speaker) > 0))
                 .audience(GroupChannels::sideOf)
@@ -131,7 +136,8 @@ class GroupChannels {
     }
 
     private static ChatChannel consultation(ChatType type) {
-        return ofGroup(type)
+        return ChatChannel.builder()
+                .type(type)
                 .refusal(speaker -> PetitionManager.getInstance().isPlayerInConsultation(speaker)
                         ? null
                         : ChatRefusal.of(MessageKey.NOT_IN_PETITION_CHAT))
@@ -139,10 +145,6 @@ class GroupChannels {
                 .heardByWhoIgnores(true)
                 .archive((speaker, message) -> PetitionManager.getInstance().archive(speaker, message))
                 .build();
-    }
-
-    private static ChatChannel.ChatChannelBuilder ofGroup(ChatType type) {
-        return ChatChannel.builder().type(type).factions(Factions.ANY);
     }
 
     private static Function<Player, ChatRefusal> silentUnless(Predicate<Player> allowed) {

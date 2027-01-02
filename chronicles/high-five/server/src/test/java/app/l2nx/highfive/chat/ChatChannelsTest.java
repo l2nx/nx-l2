@@ -15,32 +15,23 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.block.BlockLists;
-import app.l2nx.highfive.chat.ChatChannel.Factions;
 import app.l2nx.highfive.chat.view.ChatMessage;
-import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.character.model.Faction;
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 
-@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
+@ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class ChatChannelsTest {
     private static final String LINE = "Hello there";
@@ -49,56 +40,25 @@ class ChatChannelsTest {
     private final Player speaker = player("Alice");
     private final Player friend = player("Bob");
     private final Player ignoring = player("Carol");
-    private final Player opponent = player("Dave");
-    private boolean factionSystem;
-    private boolean factionChat;
 
     @BeforeEach
-    void takeSides() {
-        factionSystem = FactionSystemConfig.FACTION_SYSTEM_ENABLED;
-        factionChat = FactionSystemConfig.FACTION_SPECIFIC_CHAT;
-        FactionSystemConfig.FACTION_SYSTEM_ENABLED = true;
-        FactionSystemConfig.FACTION_SPECIFIC_CHAT = true;
+    void setUp() {
         when(speaker.getObjectId()).thenReturn(SPEAKER);
-        for (Player good : List.of(speaker, friend, ignoring)) {
-            WorldLoopExtension.runInPass(() -> FactionSides.join(good, Faction.GOOD));
-        }
-        WorldLoopExtension.runInPass(() -> FactionSides.join(opponent, Faction.EVIL));
         WorldLoopExtension.runInPass(() -> BlockLists.restore(ignoring, List.of(SPEAKER)));
     }
 
-    @AfterEach
-    void restore() {
-        FactionSystemConfig.FACTION_SYSTEM_ENABLED = factionSystem;
-        FactionSystemConfig.FACTION_SPECIFIC_CHAT = factionChat;
-    }
-
-    @ParameterizedTest(name = "{0}: an opponent hears it {1}")
-    @CsvSource({"ANY, true", "OWN, false"})
-    void say_shouldKeepTheLineFromWhoIgnoresTheSpeakerAndFromOtherFactions(Factions factions, boolean opponentHears) {
-        say(channel(factions).build());
+    @Test
+    void say_shouldReachTheAudience_butNotWhoIgnoresTheSpeaker() {
+        say(channel().build());
 
         assertThat(heardBy(speaker)).containsExactly(LINE);
         assertThat(heardBy(friend)).containsExactly(LINE);
         assertThat(heardBy(ignoring)).isEmpty();
-        assertThat(heardBy(opponent)).hasSize(opponentHears ? 1 : 0);
-    }
-
-    @Test
-    void say_shouldScrambleTheTextForOpponentsOnly() {
-        say(channel(Factions.SCRAMBLED).build());
-
-        assertThat(heardBy(friend)).containsExactly(LINE);
-        assertThat(heardBy(opponent))
-                .singleElement()
-                .asString()
-                .hasSameSizeAs(LINE)
-                .isNotEqualTo(LINE);
     }
 
     @Test
     void say_shouldReachWhoIgnoresTheSpeaker_whenTheTalkWasAskedFor() {
-        say(channel(Factions.ANY).heardByWhoIgnores(true).build());
+        say(channel().heardByWhoIgnores(true).build());
 
         assertThat(heardBy(ignoring)).containsExactly(LINE);
     }
@@ -107,7 +67,7 @@ class ChatChannelsTest {
     void say_shouldTellTheSpeakerOnly_whenTheChannelRefuses() {
         final List<ChatMessage> archive = new ArrayList<>();
 
-        say(channel(Factions.ANY)
+        say(channel()
                 .refusal(_ -> ChatRefusal.of(ServerText.NOT_IN_PARTY))
                 .archive((_, message) -> archive.add(message))
                 .build());
@@ -121,15 +81,14 @@ class ChatChannelsTest {
     void say_shouldArchiveTheLineOnce() {
         final List<ChatMessage> archive = new ArrayList<>();
 
-        say(channel(Factions.ANY).archive((_, message) -> archive.add(message)).build());
+        say(channel().archive((_, message) -> archive.add(message)).build());
 
         assertThat(archive).extracting(ChatMessage::text).containsExactly(LINE);
     }
 
     @Test
     void say_shouldDropTheLine_whenThereIsNoSuchChannel() {
-        final ChatChannels channels =
-                new ChatChannels(List.of(channel(Factions.ANY).build()), new ChatService(new Snooping()));
+        final ChatChannels channels = new ChatChannels(List.of(channel().build()), new ChatService(new Snooping()));
 
         WorldLoopExtension.runInPass(() -> channels.say(speaker, ChatType.CLAN, LINE));
 
@@ -139,19 +98,17 @@ class ChatChannelsTest {
 
     @Test
     void constructor_shouldFail_whenTwoChannelsClaimOneType() {
-        final List<ChatChannel> two =
-                List.of(channel(Factions.ANY).build(), channel(Factions.OWN).build());
+        final List<ChatChannel> two = List.of(channel().build(), channel().build());
 
         assertThatThrownBy(() -> new ChatChannels(two, new ChatService(new Snooping())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
-    private ChatChannel.ChatChannelBuilder channel(Factions factions) {
+    private ChatChannel.ChatChannelBuilder channel() {
         return ChatChannel.builder()
                 .type(ChatType.PARTY)
                 .refusal(_ -> null)
-                .audience(_ -> List.of(speaker, friend, ignoring, opponent))
-                .factions(factions);
+                .audience(_ -> List.of(speaker, friend, ignoring));
     }
 
     private void say(ChatChannel channel) {

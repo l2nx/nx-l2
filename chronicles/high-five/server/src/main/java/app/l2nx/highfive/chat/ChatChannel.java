@@ -16,7 +16,7 @@ import lombok.Builder;
  * ban, jail, ignore lists, delivery) is not here, so no channel can leave it out.
  *
  * @param refusal why the player may not speak on it now; answers {@code null} when he may
- * @param audience who may hear the speaker, himself included; an ignore list or a faction may still keep the line back
+ * @param audience who may hear the speaker, himself included; an ignore list may still keep the line back
  * @param heardByWhoIgnores for a talk the listener asked for himself, which his ignore list must not cut off
  * @param archive takes every line that is said, {@code null} for none
  */
@@ -25,15 +25,5 @@ public record ChatChannel(
         ChatType type,
         Function<Player, ChatRefusal> refusal,
         Function<Player, Collection<Player>> audience,
-        Factions factions,
         boolean heardByWhoIgnores,
-        BiConsumer<Player, ChatMessage> archive) {
-    public enum Factions {
-        /** The channel does not care. */
-        ANY,
-        /** Only the speaker's own faction hears it. */
-        OWN,
-        /** The opposing faction hears that something is said, but not what. */
-        SCRAMBLED
-    }
-}
+        BiConsumer<Player, ChatMessage> archive) {}

@@ -89,7 +89,7 @@ public class RoomAnnouncementBenchmark {
 
     @Benchmark
     public void portion() {
-        BenchmarkLoop.runInPass(() -> RoomAnnouncements.tell(portion, portion.getFirst(), event));
+        BenchmarkLoop.runInPass(() -> RoomAnnouncements.tell(portion, event));
     }
 
     @TearDown(Level.Invocation)

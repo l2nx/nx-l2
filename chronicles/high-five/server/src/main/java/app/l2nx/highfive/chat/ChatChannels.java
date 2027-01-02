@@ -53,29 +53,13 @@ public class ChatChannels {
     private void deliver(Player speaker, ChatChannel channel, ChatMessage message) {
         final Collection<Player> audience = channel.audience().apply(speaker);
         final List<Player> receivers = new ArrayList<>(audience.size());
-        final List<Player> opposing = new ArrayList<>();
         for (Player player : audience) {
-            if (player == speaker) {
+            if ((player == speaker) || channel.heardByWhoIgnores() || !BlockLists.isBlocked(player, speaker)) {
                 receivers.add(player);
-            } else if (channel.heardByWhoIgnores() || !BlockLists.isBlocked(player, speaker)) {
-                switch (channel.factions()) {
-                    case ANY -> receivers.add(player);
-                    case OWN -> {
-                        if (ChatRules.sameFactionOrNone(speaker, player)) {
-                            receivers.add(player);
-                        }
-                    }
-                    case SCRAMBLED -> (ChatRules.opposingFactions(speaker, player) ? opposing : receivers).add(player);
-                }
             }
         }
 
         chat.deliverAll(receivers, message);
-        if (!opposing.isEmpty()) {
-            chat.deliverAll(
-                    opposing,
-                    message.toBuilder().text(ScrambledText.of(message.text())).build());
-        }
     }
 
     private static ChatMessage message(Player speaker, ChatType type, String text) {

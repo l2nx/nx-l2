@@ -23,7 +23,6 @@
  */
 package app.l2nx.highfive.chat;
 
-import app.l2nx.highfive.chat.ChatChannel.Factions;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.World;
@@ -56,7 +55,6 @@ class OpenChannels {
                                 .build())
                         : refusedTooOften(speaker))
                 .audience(OpenChannels::whoSees)
-                .factions(Factions.SCRAMBLED)
                 .build();
     }
 
@@ -71,7 +69,6 @@ class OpenChannels {
                             : refusedBy(GameSettings.CHAT.get().shout(), speaker, ServerText.SHOUT_TOO_OFTEN);
                 })
                 .audience(speaker -> reachedBy(GameSettings.CHAT.get().shout(), speaker))
-                .factions(Factions.OWN)
                 .build();
     }
 
@@ -85,7 +82,6 @@ class OpenChannels {
                                 .build())
                         : refusedBy(GameSettings.CHAT.get().trade(), speaker, ServerText.TRADE_CHAT_TOO_OFTEN))
                 .audience(speaker -> reachedBy(GameSettings.CHAT.get().trade(), speaker))
-                .factions(Factions.OWN)
                 .build();
     }
 
@@ -95,7 +91,6 @@ class OpenChannels {
                 .type(ChatType.HERO_VOICE)
                 .refusal(OpenChannels::refusedByHeroes)
                 .audience(speaker -> World.getPlayers())
-                .factions(Factions.OWN)
                 .build();
     }
 

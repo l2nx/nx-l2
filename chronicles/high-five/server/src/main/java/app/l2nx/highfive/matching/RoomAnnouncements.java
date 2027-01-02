@@ -7,7 +7,6 @@ package app.l2nx.highfive.matching;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.chat.ChatBans;
-import app.l2nx.highfive.chat.ChatRules;
 import app.l2nx.highfive.chat.WordFilter;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
@@ -110,16 +109,15 @@ public class RoomAnnouncements {
         final List<Player> everybody = List.copyOf(World.getPlayers());
         for (int from = 0; from < everybody.size(); from += PORTION) {
             final List<Player> portion = everybody.subList(from, Math.min(from + PORTION, everybody.size()));
-            MassWork.run(MassWork.Kind.CROWD, () -> tell(portion, owner, event));
+            MassWork.run(MassWork.Kind.CROWD, () -> tell(portion, event));
         }
     }
 
-    static void tell(List<Player> players, Player owner, PartyRoomAnnounced event) {
+    static void tell(List<Player> players, PartyRoomAnnounced event) {
         Replication.tell(
                 players.stream()
                         .filter(Player::isOnline)
                         .filter(player -> !BlockLists.isBlocked(player, event.ownerHandle()))
-                        .filter(player -> ChatRules.sameFactionOrNone(owner, player))
                         .toList(),
                 event);
     }

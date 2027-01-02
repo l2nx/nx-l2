@@ -90,10 +90,6 @@ public class Whispers {
             return ChatRefusal.of(ServerText.PLAYER_IN_OFFLINE_MODE);
         }
 
-        if (ChatRules.opposingFactions(speaker, receiver)) {
-            return ChatRefusal.of(ServerText.PLAYER_OF_OPPOSING_FACTION);
-        }
-
         return BlockLists.isBlocked(receiver, speaker) ? ChatRefusal.of(MessageKey.MESSAGE_REFUSAL_MODE) : null;
     }
 }
