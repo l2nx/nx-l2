@@ -83,6 +83,11 @@ public final class Transmog implements Script {
 
     @Override
     public void register(ScriptRegistration on) {
+        // Zumzi is one of the custom NPCs.
+        if (!GameSettings.DATAPACK.get().custom().npcs()) {
+            return;
+        }
+
         final NpcHooks zumzi = on.npc(ZUMZI)
                 .firstTalk("900009.html")
                 .link("menu", click -> click.open("900009-01.html"))

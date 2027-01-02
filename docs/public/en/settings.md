@@ -996,13 +996,13 @@ The data files of the game.
 
 The folders named `custom`, for changes that an update of ours does not touch.
 
-| Setting            | Default | Meaning                                    |
-| ------------------ | ------- | ------------------------------------------ |
-| `custom.npcs`      | `true`  | whether `data/stats/npcs/custom` is read   |
-| `custom.skills`    | `true`  | whether `data/stats/skills/custom` is read |
-| `custom.items`     | `true`  | whether `data/stats/items/custom` is read  |
-| `custom.exchanges` | `true`  | whether `data/multisell/custom` is read    |
-| `custom.shops`     | `true`  | whether `data/buylists/custom` is read     |
+| Setting            | Default | Meaning                                                                                             |
+| ------------------ | ------- | --------------------------------------------------------------------------------------------------- |
+| `custom.npcs`      | `true`  | whether `data/stats/npcs/custom` is read; without them no player events, weddings or borrowed looks |
+| `custom.skills`    | `true`  | whether `data/stats/skills/custom` is read                                                          |
+| `custom.items`     | `true`  | whether `data/stats/items/custom` is read                                                           |
+| `custom.exchanges` | `true`  | whether `data/multisell/custom` is read                                                             |
+| `custom.shops`     | `true`  | whether `data/buylists/custom` is read                                                              |
 
 ## l2nx.game.hardware-id
 

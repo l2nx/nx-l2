@@ -14,6 +14,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
@@ -21,6 +22,7 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.communityboard.view.BoardClosed;
 import app.l2nx.highfive.communityboard.view.BoardShown;
+import app.l2nx.highfive.config.DatapackSettings;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -37,6 +39,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.PlayerPlay;
 import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ScriptText;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -59,6 +62,7 @@ import org.mockito.ArgumentCaptor;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.DATAPACK")
 @ResourceLock("GameSettings.TRANSMOG")
 class TransmogTest {
     private static final int ZUMZI = 900_009;
@@ -95,6 +99,17 @@ class TransmogTest {
     void close() {
         play.close();
         setting.close();
+    }
+
+    @Test
+    void withoutTheCustomNpcs_shouldRegisterNothing() {
+        try (ChangedSetting<DatapackSettings> _ = ChangedSetting.of(GameSettings.DATAPACK, "custom.npcs=false")) {
+            final ScriptRegistration on = mock(ScriptRegistration.class);
+
+            script.register(on);
+
+            verifyNoInteractions(on);
+        }
     }
 
     private void collected(BodyPart part, int count) {

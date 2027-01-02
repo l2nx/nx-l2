@@ -25,7 +25,7 @@ public record DatapackSettings(
         @DefaultValue("true") boolean checksPages,
         @DefaultValue Custom custom) {
     /**
-     * @param npcs whether {@code data/stats/npcs/custom} is read
+     * @param npcs whether {@code data/stats/npcs/custom} is read; without them no player events, weddings or borrowed looks
      * @param skills whether {@code data/stats/skills/custom} is read
      * @param items whether {@code data/stats/items/custom} is read
      * @param exchanges whether {@code data/multisell/custom} is read

@@ -83,6 +83,11 @@ public final class Wedding implements Script {
 
     @Override
     public void register(ScriptRegistration on) {
+        // Andromeda is one of the custom NPCs.
+        if (!GameSettings.DATAPACK.get().custom().npcs()) {
+            return;
+        }
+
         on.npc(ANDROMEDA)
                 .firstTalk(Wedding::greet)
                 .link("ask", click -> answerAtAndromeda(click, this::ask))

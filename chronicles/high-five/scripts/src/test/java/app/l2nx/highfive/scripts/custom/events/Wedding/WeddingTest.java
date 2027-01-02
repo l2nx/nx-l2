@@ -21,6 +21,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.chat.view.ServerLineShown;
+import app.l2nx.highfive.config.DatapackSettings;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.couple.Couple;
 import app.l2nx.highfive.couple.CoupleSettings;
@@ -33,6 +34,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.PlayerPlay;
 import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.world.casting.Casting;
 import java.util.HashMap;
@@ -55,6 +57,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("GameSettings.COUPLE")
+@ResourceLock("GameSettings.DATAPACK")
 @ResourceLock(WorldLoopExtension.LOCK)
 class WeddingTest {
     private static final int ANDROMEDA = 50007;
@@ -92,6 +95,17 @@ class WeddingTest {
         play.close();
         world.close();
         settings.close();
+    }
+
+    @Test
+    void withoutTheCustomNpcs_shouldRegisterNothing() {
+        try (ChangedSetting<DatapackSettings> _ = ChangedSetting.of(GameSettings.DATAPACK, "custom.npcs=false")) {
+            final ScriptRegistration on = mock(ScriptRegistration.class);
+
+            new Wedding(weddings, casting, speech).register(on);
+
+            verifyNoInteractions(on);
+        }
     }
 
     private Player player(String name, int objectId) {
