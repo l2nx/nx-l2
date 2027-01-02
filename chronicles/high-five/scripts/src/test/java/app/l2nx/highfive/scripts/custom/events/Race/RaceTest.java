@@ -178,6 +178,18 @@ class RaceTest {
         return player;
     }
 
+    /** Under the same number and as a new object, as after each entry into the game. */
+    private Player comesBack(Player player) {
+        final int handle = player.getObjectId();
+        leaves(player);
+        return player(handle);
+    }
+
+    private void leaves(Player player) {
+        world.remove(player.getObjectId());
+        WorldLoopExtension.runInPass(() -> Lives.end(player));
+    }
+
     private Npc npc(int npcId) {
         return (Npc) world.get(npcId);
     }
@@ -282,12 +294,10 @@ class RaceTest {
             assertThat(cancel()).isFalse();
         }
 
-        /** They come back under the same number. */
         @Test
         void whoComesBack_shouldBeOnNoList_andSignUpAgain() {
             signUp(racer);
-            WorldLoopExtension.runInPass(() -> Lives.end(racer));
-            final Player back = player(1);
+            final Player back = comesBack(racer);
 
             play.firstTalk(back, npc(START));
             signUp(back);
@@ -302,8 +312,7 @@ class RaceTest {
             signUp(racer);
             final Player other = player(2);
             signUp(other);
-            WorldLoopExtension.runInPass(() -> Lives.end(racer));
-            final Player back = player(1);
+            final Player back = comesBack(racer);
 
             startTheRaceTo(0);
 
@@ -520,6 +529,16 @@ class RaceTest {
             assertThat(cancel()).isFalse();
         }
 
+        @Test
+        void whoIsCarriedOff_shouldBeOutOfTheRace_alsoWithoutTheManagerAtTheStart() {
+            when(spawns.find(START)).thenReturn(null);
+
+            play.happens(new TeleportStarted(racer));
+
+            play.firstTalk(racer, npc(FINISH));
+            assertThat(play.pagesOf(racer)).endsWith("900104-0.htm");
+        }
+
         /** A racer runs the way. */
         @Test
         void whoIsCarriedOff_shouldBeOutOfTheRace() {
@@ -532,6 +551,65 @@ class RaceTest {
             cancel();
             verify(movements, never()).teleportNear(eq(racer), any());
             assertBroughtBack(loser);
+        }
+
+        @Test
+        void whoComesBack_shouldGoOnWithTheRace() {
+            final Player back = comesBack(racer);
+            wearsTheShape(back, FROG);
+
+            play.firstTalk(back, npc(FINISH));
+            play.click(back, npc(FINISH), "finish");
+
+            assertThat(play.pagesOf(back)).containsExactly("900104-1.htm", "900104-winner.htm");
+            assertBroughtBack(back);
+        }
+
+        /** As any racer whose shape has run out. */
+        @Test
+        void whoComesBackWithoutTheShape_shouldTakeItAgainAtTheStart() {
+            final Player back = comesBack(racer);
+
+            play.click(back, npc(FINISH), "finish");
+            play.click(back, npc(START), "transform");
+
+            assertThat(play.pagesOf(back)).containsExactly("900104-notrans.htm");
+            verify(casting).strike(back, back, new SkillHolder(FROG, 1));
+        }
+
+        @Test
+        void whoIsCarriedOffAfterTheyCameBack_shouldBeOutOfTheRace() {
+            final Player back = comesBack(racer);
+
+            play.happens(new TeleportStarted(back));
+            play.firstTalk(back, npc(FINISH));
+
+            verify(back).tell(said(ScriptText.RACE_LEFT_THE_WAY));
+            assertThat(play.pagesOf(back)).containsExactly("900104-0.htm");
+        }
+
+        @Test
+        void whoHasQuit_shouldStayOutOfTheRace_whenTheyComeBack() {
+            play.click(racer, npc(START), "quit");
+
+            final Player back = comesBack(racer);
+            play.firstTalk(back, npc(FINISH));
+
+            assertThat(play.pagesOf(back)).containsExactly("900104-0.htm");
+        }
+
+        @Test
+        void whoIsAwayWhenTheRaceEnds_shouldNotBeInTheNextOne() {
+            leaves(racer);
+            cancel();
+            start();
+            signUp(loser);
+            startTheRaceTo(0);
+
+            final Player back = player(1);
+            play.firstTalk(back, npc(FINISH));
+
+            assertThat(play.pagesOf(back)).containsExactly("900104-0.htm");
         }
 
         @Test

@@ -120,6 +120,9 @@ public final class Race implements Script, StartableEvent {
         private final TimerScope timers;
         private final List<Integer> npcs = new ArrayList<>();
         private final Set<Integer> list = new LinkedHashSet<>();
+        /** Sent off, and not yet back at the start. Who leaves the game and comes back during the race goes on. */
+        private final Set<Integer> onTheWay = new LinkedHashSet<>();
+
         private int shape = FROG;
         /** {@code null} before the first race. */
         private Finish finish;
@@ -128,12 +131,10 @@ public final class Race implements Script, StartableEvent {
         private boolean underway;
     }
 
-    /** What a player has signed up for. It ends with their stay in the game: who comes back is on no list. */
+    /** What a player has signed up for. It ends with their stay in the game: who leaves before the start is on no list. */
     private static final class Entry {
         /** The number of the race, 0 for none. */
         private int race;
-        /** Sent off, and not yet back at the start. */
-        private boolean onTheWay;
     }
 
     @RequiredArgsConstructor
@@ -178,7 +179,9 @@ public final class Race implements Script, StartableEvent {
     }
 
     private boolean isOnTheList(Player player) {
-        return entries.of(player).race == course().number;
+        final Course course = course();
+        return (entries.of(player).race == course.number)
+                || (course.underway && course.onTheWay.contains(player.getObjectId()));
     }
 
     /** @return {@code null} for who is not on the list any more, also when they have come back into the game */
@@ -236,7 +239,7 @@ public final class Race implements Script, StartableEvent {
             tell(player, finish.line);
             transform(player);
             finish.mark(player);
-            entries.of(player).onTheWay = true;
+            course().onTheWay.add(handle);
         } else {
             tell(player, ScriptText.RACE_TOO_FAR);
             leaveTheList(player);
@@ -244,14 +247,20 @@ public final class Race implements Script, StartableEvent {
     }
 
     private void tell(Player player, ScriptText line) {
-        player.tell(
-                ServerLineShown.saying(ChatType.BATTLEFIELD, spawns.find(START).getName(), line)
-                        .build());
+        final Npc manager = spawns.find(START);
+        if (manager != null) {
+            player.tell(ServerLineShown.saying(ChatType.BATTLEFIELD, manager.getName(), line)
+                    .build());
+        }
     }
 
     private void welcome(Talk talk) {
-        final String page = course().underway ? "900103-started-" : "900103-";
-        talk.open(page + (isOnTheList(talk.player()) ? "1.htm" : "0.htm"));
+        final boolean listed = isOnTheList(talk.player());
+        if (course().underway) {
+            talk.open(listed ? "900103-started-1.htm" : "900103-started-0.htm");
+        } else {
+            talk.open(listed ? "900103-1.htm" : "900103-0.htm");
+        }
     }
 
     private void signUp(Click click) {
@@ -278,7 +287,7 @@ public final class Race implements Script, StartableEvent {
 
     /** A racer runs the way: who is taken elsewhere is out of the race. */
     private void carriedOff(TeleportStarted teleport) {
-        if ((teleport.creature() instanceof Player player) && entries.of(player).onTheWay) {
+        if ((teleport.creature() instanceof Player player) && course().onTheWay.contains(player.getObjectId())) {
             casting.endTransformation(player);
             leaveTheList(player);
             // The race may have ended while they still wait to be brought back.
@@ -289,10 +298,9 @@ public final class Race implements Script, StartableEvent {
     }
 
     private void leaveTheList(Player player) {
-        final Entry entry = entries.of(player);
-        entry.race = 0;
-        entry.onTheWay = false;
+        entries.of(player).race = 0;
         course().list.remove(player.getObjectId());
+        course().onTheWay.remove(player.getObjectId());
     }
 
     private void transformAgain(Click click) {
@@ -345,7 +353,7 @@ public final class Race implements Script, StartableEvent {
         course.timers.cancelAll();
         course.underway = false;
         final TimerScope way = timers.with(world);
-        for (int handle : List.copyOf(course.list)) {
+        for (int handle : List.copyOf(course.onTheWay)) {
             way.inTurn(() -> bringBack(handle));
         }
         course.npcs.forEach(this::takeAway);
@@ -355,11 +363,10 @@ public final class Race implements Script, StartableEvent {
 
     /** Who is still on the way. Nobody is taken out of a fight. */
     private void bringBack(int handle) {
-        final Player player = World.getPlayer(handle);
-        if ((player == null) || !entries.of(player).onTheWay) {
+        final Player player = course().onTheWay.remove(handle) ? World.getPlayer(handle) : null;
+        if (player == null) {
             return;
         }
-        entries.of(player).onTheWay = false;
         casting.endTransformation(player);
         if (!player.isInCombat()) {
             movements.teleportNear(player, inTheReflectionOf(player, PLACE_OF_START));
