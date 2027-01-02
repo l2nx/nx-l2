@@ -41,7 +41,7 @@ public final class QuestRegistration {
     }
 
     public QuestStart start(int npcId) {
-        quest.addStartNpc(npcId);
+        quests.beginAt(npcId, quest);
         final QuestStart start = new QuestStart(this, on, npcId, on.begin("the start at the NPC " + npcId));
         talksAt(npcId).startWith(start);
         return start;
@@ -122,8 +122,7 @@ public final class QuestRegistration {
     private QuestTalks talksAt(int npcId) {
         return talks.computeIfAbsent(npcId, _ -> {
             final QuestTalks talksOfNpc = new QuestTalks(this, on, npcId);
-            // The quest list of the NPC finds the quest by this mark.
-            quest.addTalkId(npcId);
+            quests.talkAt(npcId, quest);
             on.npc(npcId).talk(talksOfNpc::answer);
             return talksOfNpc;
         });

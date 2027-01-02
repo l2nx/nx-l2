@@ -30,13 +30,12 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.script.Scripts;
+import app.l2nx.highfive.script.Talk;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.SortedSet;
@@ -60,21 +59,13 @@ class QuestWindow {
     void list(Player player, Npc npc) {
         final SortedSet<Quest> listed = new TreeSet<>(BY_NUMBER);
         listed.addAll(quests.helpWantedOf(player, npc));
-        for (AbstractEventListener listener : npc.getTemplate().getListeners(EventType.ON_NPC_TALK)) {
-            if ((listener.getOwner() instanceof Quest quest)
-                    && QuestLog.isQuest(quest)
-                    && QuestLog.has(player, quest.getName())) {
-                listed.add(quest);
-            }
-        }
-        for (AbstractEventListener listener : npc.getListeners(EventType.ON_NPC_QUEST_START)) {
-            if ((listener.getOwner() instanceof Quest quest) && QuestLog.isQuest(quest)) {
-                listed.add(quest);
-            }
-        }
+        quests.talkingAt(npc.getId()).stream()
+                .filter(quest -> QuestLog.has(player, quest.getName()))
+                .forEach(listed::add);
+        listed.addAll(quests.beginningAt(npc.getId()));
 
         if (listed.isEmpty()) {
-            showNoQuest(player, npc);
+            Talk.showNothingHere(player, npc);
         } else if (listed.size() > 1) {
             showChoice(player, npc, listed);
         } else {
@@ -90,12 +81,12 @@ class QuestWindow {
 
         if (scripts.owns(scriptName)) {
             if (!scripts.talk(scriptName, player, npc)) {
-                showNoQuest(player, npc);
+                Talk.showNothingHere(player, npc);
             }
         } else if (quest != null) {
             quest.notifyTalk(npc, player);
         } else {
-            showNoQuest(player, npc);
+            Talk.showNothingHere(player, npc);
         }
     }
 
@@ -105,18 +96,13 @@ class QuestWindow {
             return false;
         }
 
-        if (!QuestLog.has(player, quest.getName())
-                && (QuestLog.startedBy(player).size() >= MAX_ACTIVE_QUESTS)) {
+        if (!QuestLog.has(player, quest.getName()) && (QuestLog.countStarted(player) >= MAX_ACTIVE_QUESTS)) {
             final HtmlDialog full = new HtmlDialog(npc.getObjectId());
             full.setFile(player, "data/html/fullquest.html");
             player.showHtml(full);
             return false;
         }
         return true;
-    }
-
-    private static void showNoQuest(Player player, Npc npc) {
-        npc.insertObjectIdAndShowChatWindow(player, Quest.getNoQuestMsg(player));
     }
 
     private static void showChoice(Player player, Npc npc, Collection<Quest> quests) {

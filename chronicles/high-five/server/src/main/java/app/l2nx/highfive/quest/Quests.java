@@ -38,13 +38,21 @@ import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.SortedSet;
+import java.util.TreeSet;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import lombok.Builder;
 import org.springframework.stereotype.Component;
 
@@ -55,12 +63,29 @@ public class Quests {
     private static final String FOUND = "ItemSound.quest_itemget";
     private static final String MILESTONE = "ItemSound.quest_middle";
 
+    // TODO: static bridge for //show_quests, //quest_info and //setcharquest, whose handlers are no beans; delete when
+    // they are (#384).
+    private static Quests current;
+
+    private final Map<Integer, List<Quest>> beginning = new HashMap<>();
+    /** A quest that begins at an NPC talks there too. */
+    private final Map<Integer, List<Quest>> talking = new HashMap<>();
+
     private final Set<String> daily = new HashSet<>();
     private final List<HelpWanted> helpWanted = new ArrayList<>();
 
     /** @param who may help somebody with the quest at this NPC now */
     @Builder(toBuilder = true)
     private record HelpWanted(Quest quest, int npcId, Predicate<Player> who) {}
+
+    public Quests() {
+        current = this;
+    }
+
+    public static Quests current() {
+        WorldPartition.assertOwner();
+        return current;
+    }
 
     /** @param questId the number the client knows the quest by */
     public QuestRegistration define(ScriptRegistration on, int questId) {
@@ -156,6 +181,37 @@ public class Quests {
         return (player != null)
                 && !player.isDead()
                 && LocationUtil.checkIfInRange(GameSettings.PARTY.get().range(), npc, player, true);
+    }
+
+    /** Each quest that begins or talks at the NPC once, those that begin there first. */
+    public Collection<Quest> at(int npcId) {
+        final Set<Quest> quests = new LinkedHashSet<>(beginningAt(npcId));
+        quests.addAll(talkingAt(npcId));
+        return quests;
+    }
+
+    /** The numbers of the NPCs at which the quest begins or talks. */
+    public SortedSet<Integer> npcsOf(Quest quest) {
+        return talking.entrySet().stream()
+                .filter(npc -> npc.getValue().contains(quest))
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    void beginAt(int npcId, Quest quest) {
+        beginning.computeIfAbsent(npcId, _ -> new ArrayList<>()).add(quest);
+    }
+
+    void talkAt(int npcId, Quest quest) {
+        talking.computeIfAbsent(npcId, _ -> new ArrayList<>()).add(quest);
+    }
+
+    List<Quest> beginningAt(int npcId) {
+        return beginning.getOrDefault(npcId, List.of());
+    }
+
+    List<Quest> talkingAt(int npcId) {
+        return talking.getOrDefault(npcId, List.of());
     }
 
     QuestProgress progressOf(Player player, Quest quest) {

@@ -152,7 +152,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     private static final Items ITEMS = new Items();
     private static final Spawns SPAWNS = new Spawns();
     private static final NpcAi NPC_AI = new NpcAi();
-    private static final Quests QUESTS = new Quests();
 
     private static final String DEFAULT_NO_QUEST_MSG =
             "<html><body>You are either not on a quest that involves this NPC, or you don't meet this NPC's minimum"
@@ -3141,7 +3140,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param sp the amount of SP to give to the player
      */
     public static void addExpAndSp(Player player, long exp, int sp) {
-        QUESTS.rewardExperience(player, exp, sp);
+        Quests.current().rewardExperience(player, exp, sp);
     }
 
     /**

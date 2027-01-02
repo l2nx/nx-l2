@@ -23,9 +23,9 @@
  */
 package app.l2nx.highfive.quest;
 
+import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.Talk;
 import java.util.ArrayList;
@@ -118,11 +118,14 @@ final class QuestTalks {
         if (progress.isStarted() || (start == null)) {
             talk.openNothingHere();
         } else if (!start.showDoneToday(talk)) {
-            show(talk, Quest.getAlreadyCompletedMsg(talk.player()));
+            showAlreadyCompleted(talk);
         }
     }
 
-    private static void show(Talk talk, String html) {
-        talk.npc().insertObjectIdAndShowChatWindow(talk.player(), html);
+    private static void showAlreadyCompleted(Talk talk) {
+        final Player player = talk.player();
+        talk.npc()
+                .insertObjectIdAndShowChatWindow(
+                        player, HtmCache.getInstance().getHtm(player, "data/html/alreadycompleted.htm"));
     }
 }

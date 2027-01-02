@@ -22,174 +22,104 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
-import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestTimer;
-import java.util.Set;
-import java.util.TreeSet;
+import app.l2nx.highfive.quest.Quests;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class AdminQuest implements IAdminCommandHandler {
-
     private static final String[] ADMIN_COMMANDS = {"admin_show_quests", "admin_quest_info"};
+    private static final String PAGE = "data/html/admin/npc-quests.htm";
+    private static final int MOST_NPCS = 50;
+    private static final int MOST_ITEMS = 20;
 
     @Override
     public boolean onCommand(String command, Player activeChar) {
         if (command.startsWith("admin_show_quests")) {
-            if (activeChar.getTarget() == null) {
-                activeChar.sendSysMessage("Get a target first.");
-            } else if (!activeChar.getTarget().isCreature()) {
-                activeChar.sendSysMessage("Invalid Target.");
-            } else {
-                final Creature creature = activeChar.getTarget().asCreature();
-                final StringBuilder sb = new StringBuilder();
-                final Set<String> questNames = new TreeSet<>();
-                for (EventType type : EventType.values()) {
-                    for (AbstractEventListener listener : creature.getListeners(type)) {
-                        if (listener.getOwner() instanceof Quest) {
-                            final Quest quest = (Quest) listener.getOwner();
-                            if (!questNames.add(quest.getName())) {
-                                continue;
-                            }
-
-                            sb.append(
-                                    "<tr><td colspan=\"4\"><font color=\"LEVEL\"><a action=\"bypass -h admin_quest_info "
-                                            + quest.getName() + "\">" + quest.getName() + "</a></font></td></tr>");
-                        }
-                    }
-                }
-
-                final HtmlDialog msg = HtmlDialog.ofItem(1);
-                msg.setFile(activeChar, "data/html/admin/npc-quests.htm");
-                msg.replace("%quests%", sb.toString());
-                msg.replace("%objid%", creature.getObjectId());
-                msg.replace("%questName%", "");
-                activeChar.showHtml(msg);
-            }
+            showQuestsOf(activeChar.getTarget(), activeChar);
         } else if (command.startsWith("admin_quest_info ")) {
-            final String questName = command.substring("admin_quest_info ".length());
-            final Quest quest = ScriptManager.getInstance().getScript(questName);
-            String events = "";
-            String npcs = "";
-            String items = "";
-            String timers = "";
-            int counter = 0;
-            if (quest == null) {
-                activeChar.sendSysMessage("Couldn't find quest or script with name " + questName + " !");
-                return false;
-            }
-
-            final Set<EventType> listenerTypes = new TreeSet<>();
-            for (AbstractEventListener listener : quest.getListeners()) {
-                if (listenerTypes.add(listener.getType())) {
-                    events += ", " + listener.getType().name();
-                    counter++;
-                }
-
-                if (counter > 10) {
-                    counter = 0;
-                    break;
-                }
-            }
-
-            final Set<Integer> npcIds = new TreeSet<>(quest.getRegisteredIds(ListenerRegisterType.NPC));
-            for (int npcId : npcIds) {
-                npcs += ", " + npcId;
-                counter++;
-                if (counter > 50) {
-                    counter = 0;
-                    break;
-                }
-            }
-
-            if (!events.isEmpty()) {
-                events = listenerTypes.size() + ": " + events.substring(2);
-            }
-
-            if (!npcs.isEmpty()) {
-                npcs = npcIds.size() + ": " + npcs.substring(2);
-            }
-
-            if (quest.getRegisteredItemIds() != null) {
-                for (int itemId : quest.getRegisteredItemIds()) {
-                    items += ", " + itemId;
-                    counter++;
-                    if (counter > 20) {
-                        counter = 0;
-                        break;
-                    }
-                }
-
-                items = quest.getRegisteredItemIds().length + ":" + items.substring(2);
-            }
-
-            for (QuestTimer timer : quest.getQuestTimers()) {
-                timers +=
-                        "<tr><td colspan=\"4\"><table width=270 border=0 bgcolor=131210><tr><td width=270><font color=\"LEVEL\">"
-                                + timer.toString() + ":</font> <font color=00FF00>Active: " + timer.isActive()
-                                + " Repeatable: " + timer.isRepeating() + " Player: " + timer.getPlayer() + " Npc: "
-                                + timer.getNpc() + "</font></td></tr></table></td></tr>";
-                counter++;
-                if (counter > 10) {
-                    break;
-                }
-            }
-
-            final StringBuilder sb = new StringBuilder();
-            sb.append(
-                    "<tr><td colspan=\"4\"><table width=270 border=0 bgcolor=131210><tr><td width=270><font color=\"LEVEL\">ID:</font> <font color=00FF00>"
-                            + quest.getId() + "</font></td></tr></table></td></tr>");
-            sb.append(
-                    "<tr><td colspan=\"4\"><table width=270 border=0 bgcolor=131210><tr><td width=270><font color=\"LEVEL\">Name:</font> <font color=00FF00>"
-                            + quest.getName() + "</font></td></tr></table></td></tr>");
-            sb.append(
-                    "<tr><td colspan=\"4\"><table width=270 border=0 bgcolor=131210><tr><td width=270><font color=\"LEVEL\">Descr:</font> <font color=00FF00>"
-                            + quest.getPath() + "</font></td></tr></table></td></tr>");
-            sb.append(
-                    "<tr><td colspan=\"4\"><table width=270 border=0 bgcolor=131210><tr><td width=270><font color=\"LEVEL\">Path:</font> <font color=00FF00>"
-                            + quest.getClass()
-                                    .getName()
-                                    .substring(0, quest.getClass().getName().lastIndexOf('.'))
-                                    .replaceAll("\\.", "/")
-                            + "</font></td></tr></table></td></tr>");
-            sb.append(
-                    "<tr><td colspan=\"4\"><table width=270 border=0 bgcolor=131210><tr><td width=270><font color=\"LEVEL\">Events:</font> <font color=00FF00>"
-                            + events + "</font></td></tr></table></td></tr>");
-            if (!npcs.isEmpty()) {
-                sb.append(
-                        "<tr><td colspan=\"4\"><table width=270 border=0 bgcolor=131210><tr><td width=270><font color=\"LEVEL\">NPCs:</font> <font color=00FF00>"
-                                + npcs + "</font></td></tr></table></td></tr>");
-            }
-
-            if (!items.isEmpty()) {
-                sb.append(
-                        "<tr><td colspan=\"4\"><table width=270 border=0 bgcolor=131210><tr><td width=270><font color=\"LEVEL\">Items:</font> <font color=00FF00>"
-                                + items + "</font></td></tr></table></td></tr>");
-            }
-
-            if (!timers.isEmpty()) {
-                sb.append(
-                        "<tr><td colspan=\"4\"><table width=270 border=0 bgcolor=131210><tr><td width=270><font color=\"LEVEL\">Timers:</font> <font color=00FF00></font></td></tr></table></td></tr>");
-                sb.append(timers);
-            }
-
-            final HtmlDialog msg = HtmlDialog.ofItem(1);
-            msg.setFile(activeChar, "data/html/admin/npc-quests.htm");
-            msg.replace("%quests%", sb.toString());
-            msg.replace(
-                    "%questName%",
-                    "<table><tr><td width=\"250\" align=\"center\"><a action=\"bypass -h admin_quest_info "
-                            + quest.getName() + "\">" + quest.getName() + "</a></td></tr></table>");
-            activeChar.showHtml(msg);
+            return showQuest(command.substring("admin_quest_info ".length()), activeChar);
         }
 
         return true;
+    }
+
+    private static void showQuestsOf(WorldObject target, Player activeChar) {
+        if (target == null) {
+            activeChar.sendSysMessage("Get a target first.");
+            return;
+        }
+        if (!target.isCreature()) {
+            activeChar.sendSysMessage("Invalid Target.");
+            return;
+        }
+
+        final Creature creature = target.asCreature();
+        final Collection<Quest> quests = creature.isNpc() ? Quests.current().at(creature.getId()) : List.of();
+        final HtmlDialog msg = HtmlDialog.ofItem(1);
+        msg.setFile(activeChar, PAGE);
+        msg.replace(
+                "%quests%",
+                quests.stream()
+                        .map(quest ->
+                                "<tr><td colspan=\"4\"><font color=\"LEVEL\">" + linkTo(quest) + "</font></td></tr>")
+                        .collect(Collectors.joining()));
+        msg.replace("%questName%", "");
+        activeChar.showHtml(msg);
+    }
+
+    private static boolean showQuest(String name, Player activeChar) {
+        final Quest quest = ScriptManager.getInstance().getScript(name);
+        if (quest == null) {
+            activeChar.sendSysMessage("Couldn't find quest or script with name " + name + " !");
+            return false;
+        }
+
+        final StringBuilder rows = new StringBuilder();
+        rows.append(row("ID", String.valueOf(quest.getId())));
+        rows.append(row("Name", quest.getName()));
+        final Collection<Integer> npcs = Quests.current().npcsOf(quest);
+        if (!npcs.isEmpty()) {
+            rows.append(row("NPCs", firstOf(npcs, MOST_NPCS)));
+        }
+        final List<Integer> items = Stream.ofNullable(quest.getRegisteredItemIds())
+                .flatMapToInt(Arrays::stream)
+                .boxed()
+                .toList();
+        if (!items.isEmpty()) {
+            rows.append(row("Items", firstOf(items, MOST_ITEMS)));
+        }
+
+        final HtmlDialog msg = HtmlDialog.ofItem(1);
+        msg.setFile(activeChar, PAGE);
+        msg.replace("%quests%", rows.toString());
+        msg.replace(
+                "%questName%", "<table><tr><td width=\"250\" align=\"center\">" + linkTo(quest) + "</td></tr></table>");
+        activeChar.showHtml(msg);
+        return true;
+    }
+
+    private static String linkTo(Quest quest) {
+        return "<a action=\"bypass -h admin_quest_info " + quest.getName() + "\">" + quest.getName() + "</a>";
+    }
+
+    private static String row(String label, String value) {
+        return "<tr><td colspan=\"4\"><table width=270 border=0 bgcolor=131210><tr><td width=270><font color=\"LEVEL\">"
+                + label + ":</font> <font color=00FF00>" + value + "</font></td></tr></table></td></tr>";
+    }
+
+    /** How many there are, and the first of them. */
+    private static String firstOf(Collection<Integer> ids, int most) {
+        return ids.size() + ": " + ids.stream().limit(most).map(String::valueOf).collect(Collectors.joining(", "));
     }
 
     @Override

@@ -11,6 +11,7 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.Scripts;
 import java.util.ArrayList;
@@ -85,8 +86,6 @@ record QuestPlan(
         if (rewritten) {
             listeners.addAll(listenersOf(quest.getName()));
         }
-        final SortedSet<Integer> talks = npcIds(listeners, EventType.ON_NPC_TALK);
-        talks.addAll(npcIds(listeners, EventType.ON_NPC_QUEST_START));
         return builder()
                 .steps(sources.steps())
                 .memoStates(sources.memoStates())
@@ -99,7 +98,7 @@ record QuestPlan(
                                         .flatMapToInt(Arrays::stream)
                                         .boxed())
                         .collect(Collectors.toCollection(TreeSet::new)))
-                .talks(talks)
+                .talks(Quests.current().npcsOf(quest))
                 .firstTalks(npcIds(listeners, EventType.ON_NPC_FIRST_TALK))
                 .kills(npcIds(listeners, EventType.ON_ATTACKABLE_KILL))
                 .hits(npcIds(listeners, EventType.ON_ATTACKABLE_ATTACK))

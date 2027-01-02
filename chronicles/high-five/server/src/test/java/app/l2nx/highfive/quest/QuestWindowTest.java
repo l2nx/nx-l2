@@ -9,31 +9,23 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
-import app.l2nx.highfive.mechanics.events.listeners.DummyEventListener;
 import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.quest.model.QuestStates;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.Scripts;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,91 +36,114 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
-import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class QuestWindowTest {
+    private static final int GIVER = 1;
+    private static final int SMITH = 2;
+    private static final int MONUMENT = 3;
+    private static final int HELPING_LEVEL = 40;
+    private static final Map<Integer, String> NAMES = Map.of(3, "Q00003_Earlier", 20, "Q00020_Later");
+
     private final Scripts scripts = mock(Scripts.class);
     private final Quests quests = new Quests();
     private final QuestWindow window = new QuestWindow(scripts, quests);
-    private final Player player = mock(Player.class);
-    private final Npc npc = mock(Npc.class);
-    private final ClientPort port = mock(ClientPort.class);
-    private final ScriptManager manager = mock(ScriptManager.class);
-    private final List<AbstractEventListener> starts = new ArrayList<>();
-    private MockedStatic<ScriptManager> managers;
+    private ScriptPlay play;
+    private Player player;
+
+    /** Begins at the giver and goes on at the smith; at the monument one can help another with it. */
+    private record Errand(Quests quests, int number) implements Script {
+        @Override
+        public String name() {
+            return NAMES.get(number);
+        }
+
+        @Override
+        public void register(ScriptRegistration on) {
+            final QuestRegistration quest = quests.define(on, number);
+            quest.start(GIVER).offer("offer.htm").accept("start.htm");
+            quest.talk(SMITH).atStep(1).open("go.htm");
+            quest.talkToHelper(MONUMENT, player -> player.getLevel() >= HELPING_LEVEL, talk -> talk.open("help.htm"));
+        }
+    }
 
     @BeforeEach
     void setUp() {
-        final NpcTemplate template = mock(NpcTemplate.class);
-        when(npc.getTemplate()).thenReturn(template);
-        when(npc.getListeners(EventType.ON_NPC_QUEST_START)).thenReturn(starts);
+        play = new ScriptPlay(new Errand(quests, 20));
+        WorldLoopExtension.runInPass(() -> ScriptPlay.register(new Errand(quests, 3)));
+        player = play.player();
         when(player.isInventoryUnder90(true)).thenReturn(true);
-        when(player.getPort()).thenReturn(port);
-        managers = mockStatic(ScriptManager.class);
-        managers.when(ScriptManager::getInstance).thenReturn(manager);
-        WorldLoopExtension.runInPass(() -> QuestStates.KEY.attach(player, new QuestStates(List.of())));
+        when(scripts.owns(anyString())).thenReturn(true);
+        when(scripts.talk(anyString(), any(), any())).thenAnswer(call -> {
+            call.<Player>getArgument(1).showHtml(new HtmlDialog(0, "talk of " + call.getArgument(0)));
+            return true;
+        });
     }
 
     @AfterEach
-    void closeStatics() {
-        managers.close();
+    void close() {
+        play.close();
     }
 
-    @Test
-    void list_shouldOfferOldAndNewQuestsByNumber() {
-        startsHere(20, "Q00020_Old");
-        startsHere(3, "Q00003_New");
-        when(scripts.owns("Q00003_New")).thenReturn(true);
-
+    private void list(Npc npc) {
         WorldLoopExtension.runInPass(() -> window.list(player, npc));
-
-        final ArgumentCaptor<String> html = ArgumentCaptor.forClass(String.class);
-        verify(npc).insertObjectIdAndShowChatWindow(eq(player), html.capture());
-        assertThat(html.getValue())
-                .containsSubsequence(
-                        "Script Q00003_New\">[<fstring>301</fstring>]",
-                        "Script Q00020_Old\">[<fstring>2001</fstring>]");
     }
 
-    @Test
-    void list_shouldOpenTheOnlyQuestAtOnce() {
-        startsHere(3, "Q00003_New");
-        when(scripts.owns("Q00003_New")).thenReturn(true);
-        when(scripts.talk("Q00003_New", player, npc)).thenReturn(true);
-
-        WorldLoopExtension.runInPass(() -> window.list(player, npc));
-
-        verify(scripts).talk("Q00003_New", player, npc);
-        verify(npc, never()).insertObjectIdAndShowChatWindow(any(), anyString());
+    private void talk(Npc npc, String quest) {
+        WorldLoopExtension.runInPass(() -> window.talk(player, npc, quest));
     }
 
-    /** They have not taken the quest, and it does not start here. */
-    @ParameterizedTest(name = "at the NPC {0}, who can help: {1}")
-    @CsvSource({"7, true, true", "7, false, false", "8, true, false"})
-    void list_shouldOpenTheQuestOfAnother_toWhoCanHelp(int npcId, boolean canHelp, boolean opens) {
-        final Quest quest = mock(Quest.class);
-        when(quest.getName()).thenReturn("Q00003_New");
-        when(scripts.owns("Q00003_New")).thenReturn(true);
-        when(scripts.talk("Q00003_New", player, npc)).thenReturn(true);
-        when(npc.getId()).thenReturn(npcId);
-        quests.askForHelp(quest, 7, _ -> canHelp);
-
-        try (MockedStatic<HtmCache> pages = mockStatic(HtmCache.class)) {
-            pages.when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
-            WorldLoopExtension.runInPass(() -> window.list(player, npc));
+    @ParameterizedTest(name = "at the NPC {0}, on the quests {1}, at level {2}: {3}")
+    @CsvSource({
+        "1, '', 20, [301][2001]",
+        "1, 20, 20, [301][2002]",
+        "2, '', 20, noquest.htm",
+        "2, 20, 20, talk of Q00020_Later",
+        "2, 20 3, 20, [302][2002]",
+        "3, '', 39, noquest.htm",
+        "3, '', 40, [301][2001]",
+        "3, 3, 39, talk of Q00003_Earlier",
+        "3, 3, 40, [302][2001]",
+        "4, 3, 40, noquest.htm"
+    })
+    void list_shouldOfferWhatBeginsHere_whatThePlayerHas_andWhereTheyCanHelp(
+            int npcId, String started, int level, String page) {
+        when(player.getLevel()).thenReturn(level);
+        for (String number : started.isEmpty() ? new String[0] : started.split(" ")) {
+            play.startQuest(player, NAMES.get(Integer.parseInt(number)), 1);
         }
 
-        verify(scripts, times(opens ? 1 : 0)).talk("Q00003_New", player, npc);
+        list(play.npc(npcId));
+
+        assertThat(play.pagesOf(player)).containsExactly(page);
+    }
+
+    @Test
+    void list_shouldLinkEveryQuestByItsName() {
+        final Npc giver = play.npc(GIVER);
+
+        list(giver);
+
+        final ArgumentCaptor<String> html = ArgumentCaptor.forClass(String.class);
+        verify(giver).insertObjectIdAndShowChatWindow(eq(player), html.capture());
+        assertThat(html.getValue())
+                .containsSubsequence(
+                        "Script Q00003_Earlier\">[<fstring>301</fstring>]",
+                        "Script Q00020_Later\">[<fstring>2001</fstring>]");
     }
 
     @Test
     void talk_shouldTakeTheOldRoute_whenNoNewScriptOwnsTheName() {
-        final Quest old = startsHere(20, "Q00020_Old");
+        final Npc npc = play.npc(GIVER);
+        final Quest old = mock(Quest.class);
+        when(old.getName()).thenReturn("Q00021_Old");
+        when(old.getId()).thenReturn(21);
+        when(scripts.owns("Q00021_Old")).thenReturn(false);
+        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(old));
 
-        WorldLoopExtension.runInPass(() -> window.talk(player, npc, "Q00020_Old"));
+        talk(npc, "Q00021_Old");
 
         verify(old).notifyTalk(npc, player);
         verify(scripts, never()).talk(any(), any(), any());
@@ -136,52 +151,31 @@ class QuestWindowTest {
 
     @Test
     void talk_shouldRefuseTheQuestAfterTheFortieth() {
-        final Quest old = startsHere(20, "Q00020_Old");
-        startQuests(39);
-        WorldLoopExtension.runInPass(() -> window.talk(player, npc, "Q00020_Old"));
-        verify(old).notifyTalk(npc, player);
-        startQuests(40);
+        beginQuests(1, 39);
+        talk(play.npc(GIVER), "Q00020_Later");
+        beginQuests(40, 40);
+        talk(play.npc(GIVER), "Q00020_Later");
 
-        try (MockedStatic<HtmCache> pages = mockStatic(HtmCache.class)) {
-            pages.when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
-            WorldLoopExtension.runInPass(() -> window.talk(player, npc, "Q00020_Old"));
-        }
-
-        verify(old).notifyTalk(npc, player);
-        verify(player).showHtml(any());
+        assertThat(play.pagesOf(player)).containsExactly("talk of Q00020_Later", "fullquest.html");
     }
 
     @Test
     void talk_shouldBeRefused_whenTheInventoryIsNearlyFull() {
-        final Quest old = startsHere(20, "Q00020_Old");
         when(player.isInventoryUnder90(true)).thenReturn(false);
 
-        WorldLoopExtension.runInPass(() -> window.talk(player, npc, "Q00020_Old"));
+        talk(play.npc(GIVER), "Q00020_Later");
 
-        verify(port).emit(MessageShown.of(MessageKey.INVENTORY_NEARLY_FULL));
-        verify(old, never()).notifyTalk(any(), any());
+        verify(player.getPort()).emit(MessageShown.of(MessageKey.INVENTORY_NEARLY_FULL));
+        assertThat(play.pagesOf(player)).isEmpty();
     }
 
-    private void startQuests(int count) {
+    private void beginQuests(int first, int last) {
         WorldLoopExtension.runInPass(() -> {
-            for (int number = 1; number <= count; number++) {
-                final Quest quest = mock(Quest.class);
+            for (int number = first; number <= last; number++) {
                 final String name = "Q%05d_Started".formatted(number + 100);
-                when(quest.getId()).thenReturn(number + 100);
-                when(quest.getName()).thenReturn(name);
-                when(manager.getScript(name)).thenReturn(quest);
-                new QuestState(quest, player, State.STARTED);
+                quests.defineForTheLog(name, number + 100);
+                quests.byName(player, name).startUnasked();
             }
         });
-    }
-
-    private Quest startsHere(int number, String name) {
-        final Quest quest = mock(Quest.class);
-        when(quest.getId()).thenReturn(number);
-        when(quest.getNpcStringId()).thenReturn(number);
-        when(quest.getName()).thenReturn(name);
-        when(manager.getScript(name)).thenReturn(quest);
-        starts.add(new DummyEventListener(null, EventType.ON_NPC_QUEST_START, quest));
-        return quest;
     }
 }
