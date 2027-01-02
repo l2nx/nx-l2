@@ -298,7 +298,9 @@ class TullyDetonatorTest {
 
             passSeconds(50);
             assertThat(shouts).isEmpty();
-            passSeconds(560);
+            passSeconds(10);
+            assertThat(shouts).containsExactly("S1_MINUTE_S_ARE_REMAINING 9");
+            passSeconds(500);
             assertThat(shouts)
                     .containsExactly(
                             "S1_MINUTE_S_ARE_REMAINING 9",
@@ -315,9 +317,9 @@ class TullyDetonatorTest {
         }
 
         @Test
-        void detonator_shouldStop_whenItsTimeIsOver() {
+        void detonator_shouldGoOffWhenItHasAnnounced_andStop() {
             slayTully();
-            passSeconds(640);
+            passSeconds(590);
             assertThat(damage).isEmpty();
             assertThat(standing).hasSize(14);
 
@@ -348,7 +350,7 @@ class TullyDetonatorTest {
         })
         void golem_shouldChangeTheTime(int left, int roll, int after, boolean shouted) {
             slayTully();
-            passSeconds(left == 600 ? 0 : 650 - left);
+            passSeconds(600 - left);
             shouts.clear();
             final Attackable golem = all(GOLEM).getFirst();
             rolls.add(roll);
@@ -370,8 +372,7 @@ class TullyDetonatorTest {
                                                     ? "ZZZZ_CITY_INTERFERENCE_ERROR_FORWARD_EFFECT_CREATED"
                                                     : "ZZZZ_CITY_INTERFERENCE_ERROR_RECURRENCE_EFFECT_CREATED")
                                     : List.of());
-            // Before the first minute is over nothing counts.
-            passSeconds(after + (left == 600 ? 50 : 0) - 10);
+            passSeconds(after - 10);
             assertThat(damage).isEmpty();
             passSeconds(10);
             assertThat(damage).containsExactly(true);

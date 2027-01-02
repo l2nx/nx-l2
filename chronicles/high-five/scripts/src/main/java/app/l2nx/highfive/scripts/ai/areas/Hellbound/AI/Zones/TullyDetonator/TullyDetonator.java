@@ -110,7 +110,6 @@ public final class TullyDetonator implements Script {
 
     private static final int SECONDS_AT_FIRST = 600;
     private static final int SECONDS_OF_A_TICK = 10;
-    private static final Duration UNTIL_THE_FIRST_TICK = Duration.ofMinutes(1);
     private static final int SECONDS_OF_A_RIFT = 180;
     private static final int LEAST_SECONDS_AFTER_AN_ERROR = 60;
     private static final int MOST_SECONDS_TO_GAIN_MORE = 420;
@@ -227,7 +226,7 @@ public final class TullyDetonator implements Script {
         final Detonator detonator = detonators.of(world);
         detonator.secondsLeft = SECONDS_AT_FIRST;
         detonator.countdown = timers.with(world);
-        detonator.countdown.every(UNTIL_THE_FIRST_TICK, Duration.ofSeconds(SECONDS_OF_A_TICK), () -> tick(detonator));
+        detonator.countdown.every(Duration.ofSeconds(SECONDS_OF_A_TICK), () -> tick(detonator));
         shout(
                 NpcStringId.DETONATOR_INITIALIZATION_TIME_SET_FOR_S1_MINUTE_S_FROM_NOW,
                 String.valueOf(SECONDS_AT_FIRST / 60));
