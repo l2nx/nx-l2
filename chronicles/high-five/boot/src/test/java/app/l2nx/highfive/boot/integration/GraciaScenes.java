@@ -43,7 +43,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -53,7 +52,6 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
-import org.apache.commons.lang3.ObjectUtils;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -1154,33 +1152,26 @@ abstract class GraciaScenes extends HighFiveServerTest {
                 .mapToObj(number -> "raider" + number)
                 .toList();
         private static final Duration UNTIL_A_DEATH_IS_TOLD = Duration.ofSeconds(8);
-        private static final Duration STEP = Duration.ofMillis(100);
-        /** From one pass to the next: a crowd has its share of each such interval, as on a server. */
-        private static final Duration INTERVAL = Duration.ofMillis(10);
-
-        private static final Duration LONGEST_PASS = Duration.ofMillis(50);
 
         /** What one run has shown so far. */
         private static final class Watched {
-            private final Map<String, Duration> longestPasses = new LinkedHashMap<>();
+            private final PassWatch passes;
             private final Set<Integer> known = new HashSet<>();
             /** Who has come since the last question, also those who are gone again. */
             private int newcomers;
+
+            private Watched(PassWatch passes) {
+                this.passes = passes;
+            }
         }
 
-        /** Another program may take the time of one run, hardly of the same stage in both. */
         @Test
         void channel_shouldSlayTiat_whileNoPassOfTheWorldTakesTooLong() {
-            final Map<String, Duration> passes = goThrough();
-            goThrough().forEach((stage, longest) -> passes.merge(stage, longest, ObjectUtils::min));
-
-            assertThat(passes)
-                    .allSatisfy((stage, longest) ->
-                            assertThat(longest).as("the longest pass: " + stage).isLessThan(LONGEST_PASS));
+            PassWatch.requireShortPasses(this::goThrough);
         }
 
-        private Map<String, Duration> goThrough() {
-            final Watched watched = new Watched();
+        private void goThrough(PassWatch passes) {
+            final Watched watched = new Watched(passes);
             onLoop(() -> RecordedFight.stageForMeasuring(context, StatScenario::player, 7, fight -> {
                 final InstanceWorld[] run = new InstanceWorld[1];
                 final SeedState[] seed = new SeedState[1];
@@ -1218,7 +1209,6 @@ abstract class GraciaScenes extends HighFiveServerTest {
                     });
                 }
             }));
-            return watched.longestPasses;
         }
 
         private void fightToTheThrone(RecordedFight fight, InstanceWorld run, Watched watched) {
@@ -1297,7 +1287,7 @@ abstract class GraciaScenes extends HighFiveServerTest {
                             fight,
                             watched,
                             stage,
-                            STEP,
+                            PassWatch.STEP,
                             () -> talk("SeedOfDestruction", run.getNpc(MOVING_DEVICE), raider)));
         }
 
@@ -1305,7 +1295,7 @@ abstract class GraciaScenes extends HighFiveServerTest {
         private void slayAll(RecordedFight fight, InstanceWorld run, Watched watched, String stage, int... npcIds) {
             final List<Npc> standing = new ArrayList<>();
             fight.act(() -> standing.addAll(run.getAliveNpcs(npcIds)));
-            standing.forEach(npc -> play(fight, watched, stage, STEP, () -> strike(fight, npc, 1)));
+            standing.forEach(npc -> play(fight, watched, stage, PassWatch.STEP, () -> strike(fight, npc, 1)));
             play(fight, watched, stage, UNTIL_A_DEATH_IS_TOLD, () -> {});
         }
 
@@ -1325,24 +1315,11 @@ abstract class GraciaScenes extends HighFiveServerTest {
                     .isOpen();
         }
 
-        /** Begins with this piece, and remembers the longest pass. */
         private void play(RecordedFight fight, Watched watched, String stage, Duration time, Runnable piece) {
-            watch(watched, stage, () -> fight.act(piece));
-            for (long step = 0; step < time.dividedBy(STEP); step++) {
-                for (long pass = 0; pass < STEP.dividedBy(INTERVAL); pass++) {
-                    watch(watched, stage, () -> fight.play(INTERVAL, INTERVAL));
-                }
-                fight.act(() -> {
-                    raiders(fight).filter(Player::isTeleporting).forEach(Player::onTeleported);
-                    lookAround(fight, watched);
-                });
-            }
-        }
-
-        private static void watch(Watched watched, String stage, Runnable pass) {
-            final long begin = System.nanoTime();
-            pass.run();
-            watched.longestPasses.merge(stage, Duration.ofNanos(System.nanoTime() - begin), ObjectUtils::max);
+            watched.passes.play(fight, stage, time, piece, () -> {
+                raiders(fight).filter(Player::isTeleporting).forEach(Player::onTeleported);
+                lookAround(fight, watched);
+            });
         }
 
         private static void lookAround(RecordedFight fight, Watched watched) {

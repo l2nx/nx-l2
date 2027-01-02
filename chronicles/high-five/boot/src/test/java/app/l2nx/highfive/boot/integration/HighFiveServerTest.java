@@ -49,7 +49,9 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -58,10 +60,12 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javax.management.JMException;
 import javax.management.ObjectName;
 import jdk.jfr.Recording;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.availability.AvailabilityChangeEvent;
@@ -187,6 +191,53 @@ abstract class HighFiveServerTest extends BootSmokeTest {
                         "r" + id.toString().replace("-", "").substring(17))
                 .update();
         return id;
+    }
+
+    /** The passes of a scene of {@link RecordedFight#stageForMeasuring}: how long the longest of each stage took. */
+    static final class PassWatch {
+        static final Duration STEP = Duration.ofMillis(100);
+        /** From one pass to the next: a crowd has its share of each such interval, as on a server. */
+        private static final Duration INTERVAL = Duration.ofMillis(10);
+
+        private static final Duration LIMIT = Duration.ofMillis(50);
+
+        private final Map<String, Duration> longest = new LinkedHashMap<>();
+
+        private PassWatch() {}
+
+        /** Plays the scene twice: another program may take the time of one run, hardly of the same stage in both. */
+        static void requireShortPasses(Consumer<PassWatch> scene) {
+            final PassWatch first = new PassWatch();
+            scene.accept(first);
+            final PassWatch second = new PassWatch();
+            scene.accept(second);
+            second.longest.forEach((stage, pass) -> first.longest.merge(stage, pass, ObjectUtils::min));
+
+            assertThat(first.longest)
+                    .isNotEmpty()
+                    .allSatisfy((stage, pass) ->
+                            assertThat(pass).as("the longest pass: " + stage).isLessThan(LIMIT));
+        }
+
+        /**
+         * @param piece the stage begins with it
+         * @param afterEachStep does what the clients do and looks at the world; nobody asks how long that takes
+         */
+        void play(RecordedFight fight, String stage, Duration time, Runnable piece, Runnable afterEachStep) {
+            watch(stage, () -> fight.act(piece));
+            for (long step = 0; step < time.dividedBy(STEP); step++) {
+                for (long pass = 0; pass < STEP.dividedBy(INTERVAL); pass++) {
+                    watch(stage, () -> fight.play(INTERVAL, INTERVAL));
+                }
+                fight.act(afterEachStep);
+            }
+        }
+
+        private void watch(String stage, Runnable pass) {
+            final long begin = System.nanoTime();
+            pass.run();
+            longest.merge(stage, Duration.ofNanos(System.nanoTime() - begin), ObjectUtils::max);
+        }
     }
 
     /** The recorded lines of a scene. */
