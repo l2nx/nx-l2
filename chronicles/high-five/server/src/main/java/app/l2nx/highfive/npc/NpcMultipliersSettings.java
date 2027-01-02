@@ -51,7 +51,7 @@ public record NpcMultipliersSettings(
      */
     public @Nullable Stats of(String type) {
         return switch (type) {
-            case "Monster" -> monster;
+            case "Monster", "TerritoryStructure" -> monster;
             case "RaidBoss", "GrandBoss" -> raidBoss;
             case "Guard" -> guard;
             case "Defender" -> defender;

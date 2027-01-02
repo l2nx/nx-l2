@@ -237,7 +237,9 @@ public class AdminMenu implements IAdminCommandHandler {
             }
         }
 
-        if (target != null) {
+        if (target == null) {
+            activeChar.tell(MessageKey.INVALID_TARGET);
+        } else if (!AdminKill.refusesTheBlow(target, activeChar)) {
             ValueDeed.changes(activeChar);
             if (target.controller() != null) {
                 ValueDeed.changes(target.controller());
@@ -251,8 +253,6 @@ public class AdminMenu implements IAdminCommandHandler {
             } else {
                 target.reduceCurrentHp(target.getMaxHp() + 1, activeChar, null);
             }
-        } else {
-            activeChar.tell(MessageKey.INVALID_TARGET);
         }
 
         AdminHtml.showAdminHtml(activeChar, filename);

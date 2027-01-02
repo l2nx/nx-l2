@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.mechanics.script;
 
-/** Only its script begins and ends it. The client offers to give up every quest of its log, this one goes on. */
+/** Its script alone begins and ends it. */
 public final class QuestOfTheLog extends Quest {
     public QuestOfTheLog(int questId, String name) {
         super(questId, name);

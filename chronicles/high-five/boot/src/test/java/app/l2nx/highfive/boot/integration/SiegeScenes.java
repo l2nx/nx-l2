@@ -87,11 +87,11 @@ import app.l2nx.highfive.network.UnconnectedClients;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Messages;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.pvp.PvpFlag;
-import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestProgress;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
+import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.siege.FortSiegeManager;
 import app.l2nx.highfive.siege.SiegeManager;
 import app.l2nx.highfive.siege.SiegeSides;
@@ -2240,7 +2240,10 @@ abstract class SiegeScenes extends HighFiveServerTest {
                 fight.play(Duration.ofSeconds(5));
                 fight.require(
                         "one of the enemies is slain",
-                        () -> progress(fight, "gludio", HUNT_FOR_WARSMITHS).get(QuestCounter.named("kill")) == 1);
+                        () -> isOn(fight, "gludio", HUNT_FOR_WARSMITHS)
+                                && CharacterValue.named("TerritoryWar", "slain738")
+                                                .of(fight.creature("gludio"))
+                                        == 1);
 
                 fight.skip(LENGTH_OF_A_WAR);
                 fight.play(Duration.ofSeconds(2));

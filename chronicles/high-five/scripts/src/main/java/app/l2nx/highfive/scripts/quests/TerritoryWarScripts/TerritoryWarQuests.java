@@ -79,9 +79,6 @@ public final class TerritoryWarQuests implements Script {
     private static final long EXP_FOR_A_HUNT = 534_000;
     private static final int SP_FOR_A_HUNT = 51_000;
 
-    private static final QuestCounter ENEMIES_OF_THE_HUNT = QuestCounter.named("max");
-    private static final QuestCounter SLAIN_IN_THE_HUNT = QuestCounter.named("kill");
-
     // Of the quests of the mercenaries.
     private static final QuestCounter SLAIN = QuestCounter.named("kills");
     private static final QuestCounter CATAPULTS = QuestCounter.named("catapult");
@@ -141,6 +138,8 @@ public final class TerritoryWarQuests implements Script {
                     .most(15)
                     .lineOfAKill(NpcStringId.YOU_HAVE_DEFEATED_S2_OF_S1_KNIGHTS)
                     .lineOfTheLast(NpcStringId.YOU_WEAKENED_THE_ENEMY_S_DEFENSE)
+                    .enemies(CharacterValue.named("TerritoryWar", "enemies734"))
+                    .slain(CharacterValue.named("TerritoryWar", "slain734"))
                     .rewardedOn(CharacterValue.named("TerritoryWar", "rewardedOn734"))
                     .build(),
             Hunt.builder()
@@ -169,6 +168,8 @@ public final class TerritoryWarQuests implements Script {
                     .most(20)
                     .lineOfAKill(NpcStringId.YOU_HAVE_DEFEATED_S2_OF_S1_WARRIORS_AND_ROGUES)
                     .lineOfTheLast(NpcStringId.YOU_WEAKENED_THE_ENEMY_S_ATTACK)
+                    .enemies(CharacterValue.named("TerritoryWar", "enemies735"))
+                    .slain(CharacterValue.named("TerritoryWar", "slain735"))
                     .rewardedOn(CharacterValue.named("TerritoryWar", "rewardedOn735"))
                     .build(),
             Hunt.builder()
@@ -186,6 +187,8 @@ public final class TerritoryWarQuests implements Script {
                     .most(15)
                     .lineOfAKill(NpcStringId.YOU_HAVE_DEFEATED_S2_OF_S1_ENEMIES)
                     .lineOfTheLast(NpcStringId.YOU_WEAKENED_THE_ENEMY_S_MAGIC)
+                    .enemies(CharacterValue.named("TerritoryWar", "enemies736"))
+                    .slain(CharacterValue.named("TerritoryWar", "slain736"))
                     .rewardedOn(CharacterValue.named("TerritoryWar", "rewardedOn736"))
                     .build(),
             Hunt.builder()
@@ -201,6 +204,8 @@ public final class TerritoryWarQuests implements Script {
                     .most(8)
                     .lineOfAKill(NpcStringId.YOU_HAVE_DEFEATED_S2_OF_S1_HEALERS_AND_BUFFERS)
                     .lineOfTheLast(NpcStringId.YOU_WEAKENED_THE_ENEMY_S_ATTACK)
+                    .enemies(CharacterValue.named("TerritoryWar", "enemies737"))
+                    .slain(CharacterValue.named("TerritoryWar", "slain737"))
                     .rewardedOn(CharacterValue.named("TerritoryWar", "rewardedOn737"))
                     .build(),
             Hunt.builder()
@@ -211,6 +216,8 @@ public final class TerritoryWarQuests implements Script {
                     .most(8)
                     .lineOfAKill(NpcStringId.YOU_HAVE_DEFEATED_S2_OF_S1_WARSMITHS_AND_OVERLORDS)
                     .lineOfTheLast(NpcStringId.YOU_DESTROYED_THE_ENEMY_S_PROFESSIONALS)
+                    .enemies(CharacterValue.named("TerritoryWar", "enemies738"))
+                    .slain(CharacterValue.named("TerritoryWar", "slain738"))
                     .rewardedOn(CharacterValue.named("TerritoryWar", "rewardedOn738"))
                     .build());
 
@@ -267,6 +274,7 @@ public final class TerritoryWarQuests implements Script {
 
     /**
      * @param classes of the second transfer; each stands for the one that follows it as well
+     * @param enemies the number drawn, 0 until then; it and the count outlive that the player gives the quest up
      * @param rewardedOn the day of its last reward, see {@link #today}
      */
     @Builder(toBuilder = true)
@@ -278,6 +286,8 @@ public final class TerritoryWarQuests implements Script {
             int most,
             NpcStringId lineOfAKill,
             NpcStringId lineOfTheLast,
+            CharacterValue enemies,
+            CharacterValue slain,
             CharacterValue rewardedOn) {
         private boolean isFor(PlayerClass fallen) {
             return classes.stream().anyMatch(fallen::equalsOrChildOf);
@@ -304,7 +314,7 @@ public final class TerritoryWarQuests implements Script {
     public void register(ScriptRegistration on) {
         TERRITORIES.forEach(territory -> register(on, territory));
         PROTECTIONS.forEach(protection -> quests.defineForTheLog(protection.quest(), protection.questId()));
-        HUNTS.forEach(hunt -> quests.defineForTheLog(hunt.quest(), hunt.questId()));
+        HUNTS.forEach(hunt -> quests.defineAbandonable(hunt.quest(), hunt.questId()));
         on.happened(TerritoryWarBegan.class, _ -> inTurns(on, "begin of the war", wars.fighters(), this::beginQuest));
         on.happened(TerritoryWarEnded.class, _ -> inTurns(on, "end of the war", wars.fighters(), this::endQuests));
         on.happened(CreatureDied.class, this::countDeath);
@@ -378,13 +388,11 @@ public final class TerritoryWarQuests implements Script {
                 player -> quests.byName(player, protection.quest()).startForNow());
     }
 
-    /** Its fall is told a moment later: the end of the war may have shut the gates by then. */
+    /** Its fall is told a moment later. It fell in the war, outside of which nobody hurts it, but the gates may be shut again by now. */
     private void breakCatapult(Kill kill, Territory territory) {
-        if (!wars.isOn()) {
-            return;
+        if (wars.isOn()) {
+            wars.breakCatapult(territory.id());
         }
-
-        wars.breakCatapult(territory.id());
         final List<Player> victors = wars.victors(kill.player(), territory.id());
         victors.forEach(victor -> wars.givePoint(victor, WarPoint.CATAPULT_KILL));
         wars.announce(ScreenLineShown.of(territory.lineOfTheCatapult(), A_LINE), EXP_FOR_A_CATAPULT, SP_FOR_A_CATAPULT);
@@ -428,19 +436,21 @@ public final class TerritoryWarQuests implements Script {
         }
 
         final QuestProgress progress = quests.byName(player, hunt.quest());
-        if (!progress.isStarted()) {
-            progress.startUnasked();
-            progress.set(ENEMIES_OF_THE_HUNT, ClockBridge.random().nextInt(hunt.fewest(), hunt.most() + 1));
+        progress.startUnasked();
+        if (hunt.enemies().of(player) == 0) {
+            hunt.enemies().set(player, ClockBridge.random().nextInt(hunt.fewest(), hunt.most() + 1));
         }
 
-        final int enemies = progress.get(ENEMIES_OF_THE_HUNT);
-        final int slain = progress.get(SLAIN_IN_THE_HUNT) + 1;
+        final long enemies = hunt.enemies().of(player);
+        final long slain = hunt.slain().of(player) + 1;
         if (slain < enemies) {
-            progress.set(SLAIN_IN_THE_HUNT, slain);
+            hunt.slain().set(player, slain);
             player.tell(ScreenLineShown.of(hunt.lineOfAKill(), A_LINE, String.valueOf(enemies), String.valueOf(slain)));
             return;
         }
 
+        hunt.enemies().set(player, 0);
+        hunt.slain().set(player, 0);
         hunt.rewardedOn().set(player, today());
         wars.givePoint(player, WarPoint.QUEST);
         quests.rewardExperience(player, EXP_FOR_A_HUNT, SP_FOR_A_HUNT);

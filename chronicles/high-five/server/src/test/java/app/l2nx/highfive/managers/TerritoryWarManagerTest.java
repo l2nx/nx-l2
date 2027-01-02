@@ -1609,7 +1609,7 @@ class TerritoryWarManagerTest {
         }
 
         @Test
-        void announceToParticipants_shouldTellEachOnce_whoseClanHasRegisteredAndHoldsACastle() {
+        void announceToParticipants_shouldTellAndRewardEachOnce_inWhateverWayTheyTakePart() {
             final Clan clan = first.getClan();
             WorldLoopExtension.runInPass(
                     () -> territoryWithPlacesForWards(CASTLE_ID).setOwnerClan(clan));

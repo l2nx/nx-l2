@@ -24,6 +24,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.combat.Damage;
+import app.l2nx.highfive.combat.DamageRule;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
@@ -85,7 +86,9 @@ public class AdminKill implements IAdminCommandHandler {
                 }
             } else {
                 final WorldObject obj = activeChar.getTarget();
-                if (obj instanceof Door door) {
+                if (refusesTheBlow(obj, activeChar)) {
+                    return true;
+                } else if (obj instanceof Door door) {
                     Damage.strike(door, door.getMaxHp() + 1, activeChar, null);
                 } else if ((obj == null) || !obj.isCreature()) {
                     activeChar.tell(MessageKey.INVALID_TARGET);
@@ -100,6 +103,15 @@ public class AdminKill implements IAdminCommandHandler {
         }
 
         return true;
+    }
+
+    /** Of a target that decides itself who hurts it; the one who strikes is told. */
+    static boolean refusesTheBlow(WorldObject target, Player activeChar) {
+        final boolean refuses = (target instanceof DamageRule rule) && !rule.canBeHurtBy(activeChar, false, null);
+        if (refuses) {
+            activeChar.sendSysMessage("You cannot hurt this target.");
+        }
+        return refuses;
     }
 
     static void tellThatMonstersGiveLater(Creature target) {

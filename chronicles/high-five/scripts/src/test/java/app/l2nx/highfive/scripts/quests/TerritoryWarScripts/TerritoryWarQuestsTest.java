@@ -100,6 +100,7 @@ class TerritoryWarQuestsTest {
     private static final String MAGES = "Q00736_WeakenTheMagic";
     private static final String HEALERS = "Q00737_DenyBlessings";
     private static final String KEY_TARGETS = "Q00738_DestroyKeyTargets";
+    private static final String ELITE_MERCENARY = "Q00147_PathtoBecominganEliteMercenary";
 
     private static final Duration A_LINE = Duration.ofSeconds(10);
 
@@ -163,11 +164,6 @@ class TerritoryWarQuestsTest {
     private static List<String> questsOf(Player fighter) {
         return WorldLoopExtension.callInPass(
                 () -> QuestLog.startedBy(fighter).stream().map(Quest::getName).toList());
-    }
-
-    private static int numberIn(Player fighter, String quest, String name) {
-        return WorldLoopExtension.callInPass(
-                () -> QuestLog.stateOf(fighter, quest).getInt(name));
     }
 
     private void fall(Creature fallen, Creature killer) {
@@ -310,8 +306,9 @@ class TerritoryWarQuestsTest {
             }
 
             assertThat(questsOf(player)).containsExactly(KNIGHTS);
-            assertThat(numberIn(player, KNIGHTS, "kill")).isEqualTo(1);
             verify(player, never()).tell(any(SoundPlayed.class));
+            fall(fighter(83), player);
+            verify(player).tell(line(NpcStringId.YOU_HAVE_DEFEATED_S2_OF_S1_KNIGHTS, "10", "2"));
         }
 
         @Test
@@ -496,7 +493,7 @@ class TerritoryWarQuestsTest {
             counts(stranger, false, false);
         }
 
-        /** Of its own side or of none: the others of its party have beaten nobody. */
+        /** An enemy of the fallen one wins the victory, for itself and its party. */
         @ParameterizedTest(name = "the killer fights for {0}")
         @ValueSource(ints = {ENEMY, NOBODY})
         void death_shouldCountForNobody_whenTheKillerIsNoEnemyOfTheFallenOne(int territory) {
@@ -607,8 +604,6 @@ class TerritoryWarQuestsTest {
                 verify(player).tell(line(lineOfAKill, String.valueOf(enemies), String.valueOf(slain)));
             }
             assertThat(questsOf(player)).containsExactly(hunt);
-            assertThat(numberIn(player, hunt, "max")).isEqualTo(enemies);
-            assertThat(numberIn(player, hunt, "kill")).isEqualTo(enemies - 1);
             isRewarded(0);
 
             fall(fallen, player);
@@ -639,6 +634,19 @@ class TerritoryWarQuestsTest {
             clock.advance(Duration.ofSeconds(1));
             slay(player, LEAST_KNIGHTS);
             isRewarded(2);
+        }
+
+        @Test
+        void hunt_shouldLeaveTheLog_whenThePlayerGivesItUp_andGoOnWithTheNextEnemy() {
+            slay(player, 2);
+            mostAreDrawn = true;
+
+            WorldLoopExtension.runInPass(() -> QuestLog.abandon(player, 734));
+            assertThat(questsOf(player)).isEmpty();
+            slay(player, 1);
+
+            assertThat(questsOf(player)).containsExactly(KNIGHTS);
+            verify(player).tell(line(NpcStringId.YOU_HAVE_DEFEATED_S2_OF_S1_KNIGHTS, "10", "3"));
         }
 
         @Test
@@ -776,14 +784,22 @@ class TerritoryWarQuestsTest {
             verify(manager, times(1)).givePoint(any(), any());
         }
 
+        /** It fell in the war all the same. */
         @Test
-        void kill_ofACatapult_shouldLeaveTheCastleShut_whenItIsToldAfterTheEnd() {
+        void kill_ofACatapult_shouldCount_andLeaveTheCastleShut_whenItIsToldAfterTheEnd() {
+            final Player killer = fighter(ENEMY);
+            play.startQuest(killer, ELITE_MERCENARY, 1);
             when(manager.isTWInProgress()).thenReturn(false);
 
-            play.kill(fighter(ENEMY), 36499);
+            play.kill(killer, 36499);
 
             verify(manager, never()).territoryCatapultDestroyed(anyInt());
-            verify(manager, never()).announceToParticipants(any(), anyInt(), anyInt());
+            verify(manager).givePoint(killer, WarPoint.CATAPULT_KILL);
+            verify(manager)
+                    .announceToParticipants(
+                            line(NpcStringId.THE_CATAPULT_OF_GLUDIO_HAS_BEEN_DESTROYED), 135_000, 13_500);
+            verify(manager).countFallen(killer, OWN);
+            assertThat(play.stepOf(killer, ELITE_MERCENARY)).isEqualTo(3);
         }
 
         private static Stream<Arguments> leadersAndSafes() {

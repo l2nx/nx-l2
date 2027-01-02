@@ -207,7 +207,7 @@ class QuestProgressTest {
             verify(player, never()).tell(any(ViewEvent.class));
         }
 
-        /** The client offers to give up every quest of its log. */
+        /** Its script alone ends it. */
         @Test
         void questOfTheLog_shouldGoOn_whenThePlayerGivesItUp() {
             WorldLoopExtension.runInPass(() -> {

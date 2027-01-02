@@ -16,7 +16,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status undying="false" canMove="false" />
+		<status undying="false" talkable="false" canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -53,7 +53,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status undying="false" canMove="false" />
+		<status undying="false" talkable="false" canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -90,7 +90,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status undying="false" canMove="false" />
+		<status undying="false" talkable="false" canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -127,7 +127,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status undying="false" canMove="false" />
+		<status undying="false" talkable="false" canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -164,7 +164,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status undying="false" canMove="false" />
+		<status undying="false" talkable="false" canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -201,7 +201,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status undying="false" canMove="false" />
+		<status undying="false" talkable="false" canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -238,7 +238,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status undying="false" canMove="false" />
+		<status undying="false" talkable="false" canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -275,7 +275,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status undying="false" canMove="false" />
+		<status undying="false" talkable="false" canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -4214,7 +4214,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canMove="false" />
+		<status undying="false" talkable="false" canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -4253,7 +4253,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canMove="false" />
+		<status undying="false" talkable="false" canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -4292,7 +4292,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canMove="false" />
+		<status undying="false" talkable="false" canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -4331,7 +4331,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canMove="false" />
+		<status undying="false" talkable="false" canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -4370,7 +4370,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canMove="false" />
+		<status undying="false" talkable="false" canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -4409,7 +4409,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canMove="false" />
+		<status undying="false" talkable="false" canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -4448,7 +4448,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canMove="false" />
+		<status undying="false" talkable="false" canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -4487,7 +4487,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canMove="false" />
+		<status undying="false" talkable="false" canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -4526,7 +4526,7 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status undying="false" canMove="false" />
+		<status undying="false" talkable="false" canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->

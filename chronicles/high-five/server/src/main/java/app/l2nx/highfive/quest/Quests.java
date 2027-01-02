@@ -84,6 +84,14 @@ public class Quests {
         add(new QuestOfTheLog(questId, name));
     }
 
+    /**
+     * As {@link #defineForTheLog}, but the player may give it up, and its progress goes with it: what has to stay the script keeps in a
+     * {@code CharacterValue}.
+     */
+    public void defineAbandonable(String name, int questId) {
+        add(new Quest(questId, name));
+    }
+
     /** What the old code sees of the quest: its number, its name and its items. It answers nothing. */
     private static Quest add(Quest quest) {
         quest.register();

@@ -60,7 +60,7 @@ public class TerritoryWars {
 
     /**
      * Who gets the credit when somebody or something of a territory falls: of the party of the player everyone near the killer, without a party
-     * the player, however far the servitor is. They fight for another territory than the beaten one; the player need not be one of them.
+     * the player, however far the servitor is. Each of them fights for another territory than the beaten one.
      *
      * @param killer a player, or what acts for one
      */

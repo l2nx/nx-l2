@@ -14,11 +14,13 @@ import app.l2nx.highfive.entity.actor.instance.EffectPoint;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.instance.TamedBeast;
+import app.l2nx.highfive.entity.actor.instance.TerritoryStructure;
 import app.l2nx.highfive.entity.actor.instance.UCTower;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import java.io.File;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
@@ -31,13 +33,14 @@ class NpcTemplateTypeTest {
             Servitor.class, Pet.class, BabyPet.class, Decoy.class, EffectPoint.class, TamedBeast.class, UCTower.class);
 
     private final TreeMap<Integer, String> types = new TreeMap<>();
+    private final Set<Integer> structuresThatTalk = new TreeSet<>();
 
     @Test
     void type_shouldNameAClassASpawnOrItsOwnerBuilds_forEveryTemplateOfTheDatapack() {
         final Set<String> ownerBuilt =
                 BUILT_BY_THEIR_OWNER.stream().map(Class::getSimpleName).collect(Collectors.toSet());
 
-        readTypes();
+        readTemplates();
         final Set<String> read = Set.copyOf(types.values());
         types.values().removeIf(type -> ownerBuilt.contains(type) || isBuiltByASpawn(type));
 
@@ -45,7 +48,16 @@ class NpcTemplateTypeTest {
         assertThat(read).as("types of the datapack").containsAll(ownerBuilt);
     }
 
-    private void readTypes() {
+    /** Who defends it clicks it as anything else of the own side. */
+    @Test
+    void structureOfATerritory_shouldOpenNoPage() {
+        readTemplates();
+
+        assertThat(types).containsValue(TerritoryStructure.class.getSimpleName());
+        assertThat(structuresThatTalk).as("npc id").isEmpty();
+    }
+
+    private void readTemplates() {
         new IXmlReader() {
             @Override
             public void load() {
@@ -59,10 +71,18 @@ class NpcTemplateTypeTest {
                     final Element npc = (Element) npcs.item(i);
                     if (npc.hasAttribute("id") && npc.hasAttribute("type")) {
                         types.put(Integer.valueOf(npc.getAttribute("id")), npc.getAttribute("type"));
+                        if (npc.getAttribute("type").equals(TerritoryStructure.class.getSimpleName()) && talks(npc)) {
+                            structuresThatTalk.add(Integer.valueOf(npc.getAttribute("id")));
+                        }
                     }
                 }
             }
         }.load();
+    }
+
+    private static boolean talks(Element npc) {
+        final Element status = (Element) npc.getElementsByTagName("status").item(0);
+        return (status == null) || !status.getAttribute("talkable").equals("false");
     }
 
     // The lookup of Spawn.

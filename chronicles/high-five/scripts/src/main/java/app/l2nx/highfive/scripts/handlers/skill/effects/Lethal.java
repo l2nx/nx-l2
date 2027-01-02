@@ -21,6 +21,7 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Damage;
+import app.l2nx.highfive.combat.DamageRule;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -61,6 +62,10 @@ public class Lethal extends AbstractEffect {
         }
 
         if (((effected instanceof Npc npc) && !npc.isLethalable()) || effected.isInvul()) {
+            return;
+        }
+
+        if ((effected instanceof DamageRule rule) && (effected.isDead() || !rule.canBeHurtBy(effector, false, skill))) {
             return;
         }
 
