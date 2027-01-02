@@ -317,6 +317,10 @@ public final class TullyDetonator implements Script {
 
     private void touch(Click click) {
         final Contraption contraption = contraptions.of(click.npc());
+        if (contraption.outOfOrder) {
+            click.open("32371-04.htm");
+            return;
+        }
         final boolean isMaestro = isMaestro(click.player());
         final int chance = (isMaestro ? 500 : 200) + (contraption.works ? 100 : 0);
         if (ClockBridge.random().nextInt(1_000) < chance) {
@@ -329,9 +333,6 @@ public final class TullyDetonator implements Script {
     }
 
     private void putOutOfOrder(Npc npc, Contraption contraption) {
-        if (contraption.outOfOrder) {
-            return;
-        }
         contraption.outOfOrder = true;
         timers.with(npc).after(OUT_OF_ORDER, () -> {
             contraption.outOfOrder = false;

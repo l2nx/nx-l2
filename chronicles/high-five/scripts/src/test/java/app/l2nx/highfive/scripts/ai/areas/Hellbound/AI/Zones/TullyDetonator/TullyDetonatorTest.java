@@ -480,10 +480,27 @@ class TullyDetonatorTest {
             assertThat(play.pagesOf(toucher)).containsExactly(works, works, "32371-04.htm", "32371-02.htm");
         }
 
+        /** Its page says so: one has to wait before attempting anything else. */
+        @Test
+        void contraption_shouldStayDark_forEverybody_whileItIsOutOfOrder() {
+            final Npc contraption = npc(CONTRAPTION, HIS_ROOM);
+            final Player other = player(PlayerClass.MAESTRO);
+            rolls.addAll(List.of(999, 0));
+            play.click(player, contraption, "touch_device");
+
+            play.pass(Duration.ofMinutes(1).minusMillis(1));
+            play.click(other, contraption, "touch_device");
+            assertThat(play.pagesOf(other)).containsExactly("32371-04.htm");
+
+            play.pass(Duration.ofMillis(1));
+            play.click(other, contraption, "touch_device");
+            assertThat(play.pagesOf(other)).containsExactly("32371-04.htm", "32371-03a.htm");
+        }
+
         @Test
         void contraption_shouldBeInOrderAgain_aMinuteLater() {
             final Npc contraption = npc(CONTRAPTION, HIS_ROOM);
-            rolls.addAll(List.of(999, 999));
+            rolls.add(999);
             play.click(player, contraption, "touch_device");
             play.pass(Duration.ofSeconds(30));
             play.click(player, contraption, "touch_device");
