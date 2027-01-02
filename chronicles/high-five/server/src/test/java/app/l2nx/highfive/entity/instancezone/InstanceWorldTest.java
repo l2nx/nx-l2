@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -98,6 +99,29 @@ class InstanceWorldTest {
             });
 
             assertThat(actual).containsExactly(true, false);
+        }
+    }
+
+    @Nested
+    class ForgetPlayer {
+        @Test
+        void forgetPlayer_shouldKeepNoPlaceForWhoLeavesTheGame() {
+            final Player player = player(0x7ffe_2015);
+            when(player.getInstanceId()).thenReturn(INSTANCE_ID);
+            final InstanceManager instances = mock(InstanceManager.class);
+            when(instances.getInstance(INSTANCE_ID)).thenReturn(instance);
+
+            try (MockedStatic<InstanceManager> manager = mockStatic(InstanceManager.class)) {
+                manager.when(InstanceManager::getInstance).thenReturn(instances);
+                WorldLoopExtension.runInPass(() -> {
+                    instance.addPlayer(player.getObjectId());
+                    world.forgetPlayer(player);
+                    InstancePlaces.leave(player, new Location(1, 2, 3));
+                });
+            }
+
+            assertThat(WorldLoopExtension.callInPass(() -> instance.containsPlayer(player.getObjectId())))
+                    .isFalse();
         }
     }
 

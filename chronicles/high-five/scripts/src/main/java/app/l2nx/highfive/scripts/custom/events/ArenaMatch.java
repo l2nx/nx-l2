@@ -508,6 +508,7 @@ public final class ArenaMatch {
         }
         game.leaving(this, player, false);
         forget(player);
+        arena.forgetPlayer(player);
         if (rules.hasSides()) {
             takeTheClockAway(player);
         }

@@ -138,6 +138,12 @@ public class InstanceWorld {
         return allowed.contains(player.getObjectId());
     }
 
+    /** For who is about to leave the game: they come back outside, and not where they stood here. */
+    public void forgetPlayer(Player player) {
+        WorldPartition.assertOwner();
+        instance.removePlayer(player.getObjectId());
+    }
+
     /**
      * Teleport player out of instance.
      * @param player player that should be moved out

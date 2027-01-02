@@ -1056,6 +1056,17 @@ public class ArenaEventsTest {
             assertThat(heard).containsExactly("leaving " + last.getName());
         }
 
+        /** They come back in Giran and not among the players. */
+        @ParameterizedTest(name = "fighting: {0}")
+        @ValueSource(booleans = {true, false})
+        void whoLeaves_shouldHaveNoPlaceInTheArenaAnyMore(boolean fighting) {
+            begin(fighting);
+
+            coliseum.leaveTheGame(last);
+
+            assertThat(coliseum.forgotten).endsWith(last);
+        }
+
         @Test
         void whoLeavesAfterTheFight_shouldChangeNothing() {
             begin(true);
@@ -1376,6 +1387,9 @@ public class ArenaEventsTest {
         private final Map<Integer, Duration> closing = new HashMap<>();
         private final List<Integer> opened = new ArrayList<>();
         private final List<Player> ejected = new ArrayList<>();
+        /** Who has no place in the arena any more, also when they come back into the game. */
+        private final List<Player> forgotten = new ArrayList<>();
+
         private final List<Player> everybody = new ArrayList<>();
         private final MockedStatic<Items> items;
         private int nextReflection = 7;
@@ -1530,6 +1544,7 @@ public class ArenaEventsTest {
                     })
                     .when(world)
                     .ejectPlayer(any());
+            doAnswer(call -> forgotten.add(call.getArgument(0))).when(world).forgetPlayer(any());
             when(world.getNpcs(any(int[].class)))
                     .thenAnswer(call -> npcs.keySet().stream()
                             .filter(npc -> npc.getInstanceId() == number)
