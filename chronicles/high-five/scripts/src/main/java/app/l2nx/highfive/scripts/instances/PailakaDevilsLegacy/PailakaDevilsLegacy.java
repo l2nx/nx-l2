@@ -202,7 +202,11 @@ public final class PailakaDevilsLegacy implements Script {
             return;
         }
 
-        if (isle.enterTogether(player, List.of(player), ENTRANCE, _ -> true) == EntryOutcome.NEW) {
+        final EntryOutcome outcome = isle.enterTogether(player, List.of(player), ENTRANCE, _ -> true);
+        if (outcome == EntryOutcome.REFUSED) {
+            return;
+        }
+        if (outcome == EntryOutcome.NEW) {
             isle.spawnGroupInTurn(player.getInstanceId(), "isle", _ -> {});
         }
 

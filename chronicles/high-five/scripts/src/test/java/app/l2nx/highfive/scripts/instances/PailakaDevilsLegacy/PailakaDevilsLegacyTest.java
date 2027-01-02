@@ -213,6 +213,20 @@ class PailakaDevilsLegacyTest {
         }
 
         @Test
+        void quest_shouldStayWhereItIs_whenTheEntryIsRefused() {
+            when(quest.isAtStep(1)).thenReturn(true);
+            final Location elsewhere = new Location(1, 2, 3);
+            WorldLoopExtension.runInPass(
+                    () -> new Reflections().of(43, Object.class, Object::new).enter(player, elsewhere));
+
+            enter();
+
+            assertThat(stage.templatesOfTheRuns()).containsExactly(43);
+            assertThat(play.pagesOf(player)).isEmpty();
+            verify(quest, never()).advanceTo(anyInt());
+        }
+
+        @Test
         void return_shouldCallNobody() {
             enter();
             stage.put(player, 0);
