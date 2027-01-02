@@ -604,6 +604,9 @@
 			<stat type="randomDamage">10</stat>
 			<stat type="pAtkRange">40</stat>
 		</stats>
+		<skills>
+			<skill id="3013" level="1" /> <!-- Special Ability: Health -->
+		</skills>
 	</item>
 	<item id="4721" type="Weapon" name="Tallum Blade - Rsk. Evasion">
 		<!-- <Soul Crystal Enhancement>. Increases Evasion when HP drops to 60% or lower. -->
@@ -629,6 +632,9 @@
 			<stat type="randomDamage">10</stat>
 			<stat type="pAtkRange">40</stat>
 		</stats>
+		<skills>
+			<skill id="3069" level="1" /> <!-- Special Ability: Rsk. Evasion -->
+		</skills>
 	</item>
 	<item id="4722" type="Weapon" name="Tallum Blade - Rsk. Haste">
 		<!-- <Soul Crystal Enhancement>. Increases Atk. Spd when HP drops to 60% or lower. -->
@@ -654,6 +660,9 @@
 			<stat type="randomDamage">10</stat>
 			<stat type="pAtkRange">40</stat>
 		</stats>
+		<skills>
+			<skill id="3056" level="1" /> <!-- Special Ability: Rsk. Haste -->
+		</skills>
 	</item>
 	<item id="4723" type="Weapon" name="Great Sword - Health">
 		<!-- <Soul Crystal Enhancement>. Increases Max HP by 25%. -->
@@ -1637,6 +1646,9 @@
 			<stat type="randomDamage">20</stat>
 			<stat type="pAtkRange">40</stat>
 		</stats>
+		<skills>
+			<skill id="3013" level="1" /> <!-- Special Ability: Health -->
+		</skills>
 	</item>
 	<item id="4757" type="Weapon" name="Meteor Shower - Focus">
 		<!-- <Soul Crystal Enhancement>. Increases Critical Rate. -->
@@ -1663,6 +1675,9 @@
 			<stat type="randomDamage">20</stat>
 			<stat type="pAtkRange">40</stat>
 		</stats>
+		<skills>
+			<skill id="3010" level="6" /> <!-- Special Ability: Focus -->
+		</skills>
 	</item>
 	<item id="4758" type="Weapon" name="Meteor Shower - P.Focus">
 		<!-- <Soul Crystal Enhancement>. Increases Critical Rate during PvP. -->
@@ -2411,6 +2426,9 @@
 			<stat type="randomDamage">5</stat>
 			<stat type="pAtkRange">40</stat>
 		</stats>
+		<skills>
+			<skill id="3009" level="6" /> <!-- Special Ability: Evasion -->
+		</skills>
 	</item>
 	<item id="4784" type="Weapon" name="Bloody Orchid - Focus">
 		<!-- <Soul Crystal Enhancement>. Increases Critical Rate. -->
@@ -2437,6 +2455,9 @@
 			<stat type="randomDamage">5</stat>
 			<stat type="pAtkRange">40</stat>
 		</stats>
+		<skills>
+			<skill id="3011" level="6" /> <!-- Special Ability: Focus -->
+		</skills>
 	</item>
 	<item id="4785" type="Weapon" name="Bloody Orchid - Back Blow">
 		<!-- <Soul Crystal Enhancement>. Increases Critical Rate when attacking enemy's back. -->
@@ -2463,6 +2484,9 @@
 			<stat type="randomDamage">5</stat>
 			<stat type="pAtkRange">40</stat>
 		</stats>
+		<skills>
+			<skill id="3019" level="6" /> <!-- Special Ability: Back Blow -->
+		</skills>
 	</item>
 	<item id="4786" type="Weapon" name="Hell Knife - Focus">
 		<!-- <Soul Crystal Enhancement>. Increases Critical by 71. -->

@@ -327,6 +327,7 @@
 		<skills>
 			<skill id="3552" level="3" /> <!-- Special Ability: PvP Damage -->
 			<skill id="3653" level="1" /> <!-- PvP Weapon - Attack Chance -->
+			<skill id="3498" level="1" /> <!-- Special Ability: Light -->
 		</skills>
 	</item>
 	<item id="14409" type="Weapon" name="Icarus Shooter {PvP} - Cheap Shot">

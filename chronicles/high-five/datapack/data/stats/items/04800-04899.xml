@@ -228,6 +228,9 @@
 			<stat type="randomDamage">5</stat>
 			<stat type="pAtkRange">40</stat>
 		</stats>
+		<skills>
+			<skill id="3039" level="6" type_chance="10" type="ON_NORMAL_ATTACK_CRITICAL_HIT" /> <!-- Special Ability: Critical Drain -->
+		</skills>
 	</item>
 	<item id="4808" type="Weapon" name="Blood Tornado - Rsk. Evasion">
 		<!-- <Soul Crystal Enhancement>. Increases Evasion when HP drops to 60% or lower. -->
@@ -254,6 +257,9 @@
 			<stat type="randomDamage">5</stat>
 			<stat type="pAtkRange">40</stat>
 		</stats>
+		<skills>
+			<skill id="3069" level="1" /> <!-- Special Ability: Rsk. Evasion -->
+		</skills>
 	</item>
 	<item id="4809" type="Weapon" name="Blood Tornado - Haste">
 		<!-- <Soul Crystal Enhancement>. Increases Atk. Spd. -->
@@ -280,6 +286,9 @@
 			<stat type="randomDamage">5</stat>
 			<stat type="pAtkRange">40</stat>
 		</stats>
+		<skills>
+			<skill id="3068" level="1" /> <!-- Special Ability: Haste -->
+		</skills>
 	</item>
 	<item id="4810" type="Weapon" name="Crystallized Ice Bow - Guidance">
 		<!-- <Soul Crystal Enhancement>. Increases Accuracy by 5. -->
@@ -955,6 +964,9 @@
 			<stat type="randomDamage">5</stat>
 			<stat type="pAtkRange">500</stat>
 		</stats>
+		<skills>
+			<skill id="3053" level="1" type_chance="30" type="ON_NORMAL_ATTACK_CRITICAL_HIT" /> <!-- Special Ability: Critical Bleed -->
+		</skills>
 	</item>
 	<item id="4832" type="Weapon" name="Carnage Bow - Mana Up">
 		<!-- <Soul Crystal Enhancement>. Increases Max MP by 30% -->
@@ -983,6 +995,9 @@
 			<stat type="randomDamage">5</stat>
 			<stat type="pAtkRange">500</stat>
 		</stats>
+		<skills>
+			<skill id="3014" level="1" /> <!-- Special Ability: Mana Up -->
+		</skills>
 	</item>
 	<item id="4833" type="Weapon" name="Carnage Bow - Quick Recovery">
 		<!-- <Soul Crystal Enhancement>. Decreases re-use delay by about 10%. -->
@@ -1001,7 +1016,7 @@
 		<set name="spiritshots" val="1" />
 		<set name="mp_consume" val="4" />
 		<set name="enchant_enabled" val="true" />
-		<set name="reuse_delay" val="1500" />
+		<set name="reuse_delay" val="1350" />
 		<stats>
 			<stat type="pAtk">440</stat>
 			<stat type="mAtk">107</stat>
@@ -1834,6 +1849,7 @@
 		</stats>
 		<skills>
 			<skill id="3599" level="1" /> <!-- Polearm Multi-attack -->
+			<skill id="3070" level="1" type_chance="29" type="ON_NORMAL_ATTACK_CRITICAL_HIT" /> <!-- Special Ability: Critical Stun -->
 		</skills>
 	</item>
 	<item id="4862" type="Weapon" name="Halberd - Towering Blow">

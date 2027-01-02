@@ -2099,6 +2099,9 @@
 			<stat type="randomDamage">40</stat>
 			<stat type="pAtkRange">40</stat>
 		</stats>
+		<skills>
+			<skill id="3426" level="1" type="EQUIPPED_ENCHANT" /> <!-- Maximum Ability -->
+		</skills>
 	</item>
 	<item id="14580" type="Weapon" name="Slicer of Esthus Family">
 		<!-- Kamael Exclusive Weapon: Esthus Family's Slasher Conversion. No augmenting, storing souls possible. Cannot be exchanged or dropped. -->

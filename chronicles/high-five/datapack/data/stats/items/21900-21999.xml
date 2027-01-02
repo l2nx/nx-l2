@@ -663,7 +663,7 @@
 		</stats>
 		<skills>
 			<skill id="3828" level="1" /> <!-- Sword of Critical Chance -->
-			<skill id="3013" level="3" /> <!-- Special Ability: Health -->
+			<skill id="3566" level="3" /> <!-- Special Ability: Focus -->
 			<skill id="21252" level="1" /> <!-- Hellblade -->
 		</skills>
 	</item>
@@ -1517,7 +1517,7 @@
 			<skill id="3552" level="1" /> <!-- Special Ability: PvP Damage -->
 			<skill id="3885" level="2" /> <!-- Blunt Weapon of Stun -->
 			<skill id="3650" level="1" /> <!-- PvP Weapon - CP Drain -->
-			<skill id="3013" level="3" /> <!-- Special Ability: Health -->
+			<skill id="3569" level="2" /> <!-- Special Ability: HP Regeneration -->
 			<skill id="21254" level="1" /> <!-- Claw of Destruction -->
 		</skills>
 	</item>
