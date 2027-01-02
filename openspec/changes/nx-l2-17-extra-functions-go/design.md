@@ -83,6 +83,9 @@ names the switch, since the message shows only this text and the value; where th
 | `RandomSpawns.ini` | `EnableRandomMonsterSpawns` |
 | `StartingTitle.ini` | `EnableStartingTitle` |
 | `WalkerBotProtection.ini` | `L2WalkerProtection` |
+| second step: `FreeMounts.ini` | `EnableFreeStrider`, `EnableFreeWyvern` |
+| second step: `MerchantZeroSellPrice.ini` | `MerchantZeroSellPrice` |
+| second step: `Rebirth.ini` | `RebirthAllow` |
 
 The start names a switch that was on; of a file whose switches are off it says that it holds only the values we shipped.
 
@@ -134,7 +137,8 @@ The game server goes first, then the messages with the login server. In between 
 
 **Commands and a link** (`MasterHandler`): `Banking`, `HellboundStatus`, `ChangePassword`, `FindPvP` and the script `BankingAutoConvert`. The
 event `OnPlayerItemAdd` stays, `Transmog` listens to it. `PageLinksOfTheDatapackTest` counts the links without an action type: the page
-`ChangePassword.htm` held one, so `UNPARSED` goes from 2,675 to 2,674. No other deleted page has such a link.
+`ChangePassword.htm` held one, so `UNPARSED` goes from 2,675 to 2,674. In the second step it goes to 2,672: the two pages of
+  Rebirth hold one each.
 
 **Small switches in the server**
 
@@ -221,6 +225,14 @@ Until then `operations.md` names a file that is gone. Who follows it is stopped 
 
 After them `ServerConfig` with `hexid.txt` is the only one that uses `ConfigReader`. `ConfigLoader.SETTINGS`, the `.ini` half of
 `ConfigReload` and `ConfigFiles`, and in `ConfigReader` everything `ServerConfig` does not call go with the last `.ini`.
+`ConfigLoader.init` and `reload` would only hand the call on, so their callers ask `ServerConfig.load` and `ConfigReload` themselves.
+
+**A reload of the settings puts nothing back any more.** It used to assign static fields one by one and had to undo them when a later value
+was bad. What is left is checked before the swap: the values as they are read, the items they name right before they are put in place.
+
+**What only these functions asked goes with them,** though no task names it: the getters of three skill trees in `SkillTreeData` (Rebirth), the
+clan of an NPC by its name in `NpcTemplate` and `NpcData` (FactionSystem), the sex of an NPC in `NpcTemplate` with `Sex.ETC` (FakePlayers; the
+data files keep the element, nobody reads it).
 
 ## 8. Saved data
 
@@ -236,12 +248,14 @@ Both leave `held-constraints.txt` too. Between the steps the column is read and 
 
 ## 9. How the kept behaviour is proved
 
-A deletion gets no test that the deleted thing is absent. The tests of the kept half are there already, but for three places:
+A deletion gets no test that the deleted thing is absent. The tests of the kept half are there already, but for these places:
 
 | New | Pins |
 | --- | --- |
 | `DispelTest` (scripts) | written against the old classes first: which effects go for each of the three, that a raid and a dead one keep theirs where they do today, the chance at its border, the transformation that ends |
 | `UnstuckTest` (scripts) | `/unstuck` begins the escape for an ordinary player and refuses in jail |
+| a case of `BotReportTableTest` (second step) | a report on an NPC counts for nothing |
+| a case of `ConfigReloadTest` (second step) | a reload puts the settings and the words of the chat filter in place, and names what needs a start |
 | a case of `SpawnTest` | a monster of a point spawn stands at its point at every respawn, with a fixed and with a random heading |
 
 - Cases that switch a function on go with it. Where such a case is the only one that proves something else, it is rewritten: the two of §4.
