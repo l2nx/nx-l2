@@ -9,22 +9,24 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.chat.AnnouncementsTable;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.EventDropManager;
 import app.l2nx.highfive.mechanics.announce.EventAnnouncement;
-import app.l2nx.highfive.mechanics.script.LongTimeEvent;
 import app.l2nx.highfive.partition.DomainEvents;
-import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.partition.WorldFact;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -52,7 +54,7 @@ class EventRegistrationTest {
     @Nested
     @ExtendWith(WorldLoopExtension.class)
     class Handlers {
-        private final LongTimeEvent period = mock(LongTimeEvent.class);
+        private final WorldEvent period = mock(WorldEvent.class);
 
         @Test
         void handlers_shouldRunOnlyWhileTheEventDoes() {
@@ -87,6 +89,8 @@ class EventRegistrationTest {
         private static final Duration UNTIL_THE_DAY = Duration.ofHours(12);
         private static final Duration A_DAY = Duration.ofDays(1);
         private static final Duration AN_HOUR = Duration.ofHours(1);
+        /** As many as the file names. */
+        private static final int NPCS = 17;
 
         @RegisterExtension
         static final WorldLoopExtension WORLD =
@@ -96,8 +100,10 @@ class EventRegistrationTest {
         private MockedStatic<EventDropManager> dropManager;
         private MockedStatic<AnnouncementsTable> announcements;
         private MockedConstruction<EventAnnouncement> announcement;
-        /** Nobody comes: the test has no world to put the NPCs in. */
-        private MockedConstruction<InTurns> turns;
+        /** Each of them stands for all: the test has no world to put the NPCs in. */
+        private final Npc npc = mock(Npc.class);
+
+        private MockedConstruction<Spawn> spawns;
 
         private final Queue<WorldFact> facts = new ArrayDeque<>();
         private MockedStatic<DomainEvents> published;
@@ -110,7 +116,8 @@ class EventRegistrationTest {
             final AnnouncementsTable table = mock(AnnouncementsTable.class);
             announcements.when(AnnouncementsTable::getInstance).thenReturn(table);
             announcement = mockConstruction(EventAnnouncement.class);
-            turns = mockConstruction(InTurns.class);
+            spawns = mockConstruction(
+                    Spawn.class, (spawn, _) -> when(spawn.doSpawn(false)).thenReturn(npc));
             published = mockStatic(DomainEvents.class);
             published.when(() -> DomainEvents.publish(any())).thenAnswer(call -> {
                 verify(drops).addDrops(any(), any());
@@ -121,7 +128,7 @@ class EventRegistrationTest {
         @AfterEach
         void tearDown() {
             published.close();
-            turns.close();
+            spawns.close();
             announcement.close();
             announcements.close();
             dropManager.close();
@@ -154,6 +161,18 @@ class EventRegistrationTest {
         }
 
         @Test
+        void npcs_shouldComeForTheRestOfThePeriod() {
+            try (ScriptPlay play = new ScriptPlay(new Counting())) {
+                pass(play, UNTIL_THE_DAY.plusHours(5));
+
+                start(play);
+
+                assertThat(spawns.constructed()).hasSize(NPCS);
+                verify(npc, times(NPCS)).scheduleDespawn(Duration.ofHours(19).toMillis());
+            }
+        }
+
+        @Test
         void begun_shouldNotBeTold_whenTheEventIsOver() {
             final Counting script = new Counting();
             try (ScriptPlay play = new ScriptPlay(script)) {
@@ -170,7 +189,7 @@ class EventRegistrationTest {
         void begun_shouldNotBeTold_ofAnotherEvent() {
             final Counting script = new Counting();
             try (ScriptPlay play = new ScriptPlay(script)) {
-                play.happens(new LongTimeEvent.Begun(mock(LongTimeEvent.class)));
+                play.happens(new WorldEvent.Begun(mock(WorldEvent.class)));
 
                 assertThat(script.told).isEmpty();
             }
@@ -225,7 +244,7 @@ class EventRegistrationTest {
 
             @Override
             public void register(ScriptRegistration on) {
-                event = new Events().define(on);
+                event = new Events(new Spawns()).define(on);
                 event.begun(() -> told.add("begun"));
             }
 

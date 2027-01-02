@@ -95,8 +95,8 @@ class ServerTextArchitectureTest {
             Reason.CONTENT,
             Set.of(
                     "entity.WorldObject",
+                    "event.WorldEvent",
                     "managers.WalkingManager",
-                    "mechanics.script.LongTimeEvent",
                     "scripts.conquerablehalls.RainbowGames"),
             Reason.NO_WORDS,
             Set.of("chat.Speech", "scripts.custom.events.ArenaMatch"));

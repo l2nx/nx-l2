@@ -16,7 +16,7 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.npc.EventDropHolder;
-import app.l2nx.highfive.mechanics.script.LongTimeEvent;
+import app.l2nx.highfive.event.WorldEvent;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
 import java.util.Set;
@@ -38,8 +38,8 @@ class EventDropManagerTest {
     private static final int SECOND_ITEM_ID = 1_000;
 
     private final EventDropManager manager = new EventDropManager();
-    private final LongTimeEvent firstEvent = mock(LongTimeEvent.class);
-    private final LongTimeEvent secondEvent = mock(LongTimeEvent.class);
+    private final WorldEvent firstEvent = mock(WorldEvent.class);
+    private final WorldEvent secondEvent = mock(WorldEvent.class);
     private final Player player = mock(Player.class);
     private final Attackable monster = mock(Attackable.class);
 

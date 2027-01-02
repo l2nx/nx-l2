@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.event;
 
-import app.l2nx.highfive.mechanics.script.LongTimeEvent;
 import app.l2nx.highfive.script.Life;
 import app.l2nx.highfive.script.NpcHooks;
 import app.l2nx.highfive.script.ScriptRegistration;
@@ -16,7 +15,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class EventRegistration {
     private final ScriptRegistration on;
-    private final LongTimeEvent event;
+    private final WorldEvent event;
 
     public NpcHooks npc(int... npcIds) {
         return on.npcWhen(_ -> event.isEventPeriod(), npcIds);
@@ -27,7 +26,7 @@ public final class EventRegistration {
      * not all stand there yet.
      */
     public void begun(Runnable handler) {
-        on.happened(LongTimeEvent.Begun.class, begun -> {
+        on.happened(WorldEvent.Begun.class, begun -> {
             if (begun.event() == event) {
                 handler.run();
             }

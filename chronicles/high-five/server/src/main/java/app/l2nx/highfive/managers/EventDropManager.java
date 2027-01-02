@@ -31,9 +31,9 @@ import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.npc.EventDropHolder;
+import app.l2nx.highfive.event.WorldEvent;
 import app.l2nx.highfive.loot.Loot;
 import app.l2nx.highfive.loot.LootSettings;
-import app.l2nx.highfive.mechanics.script.LongTimeEvent;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,16 +46,16 @@ import java.util.random.RandomGenerator;
 @SingleWriter
 public class EventDropManager {
     // In the order the events started.
-    private final Map<LongTimeEvent, List<EventDropHolder>> eventDrops = new LinkedHashMap<>();
+    private final Map<WorldEvent, List<EventDropHolder>> eventDrops = new LinkedHashMap<>();
 
-    public void addDrops(LongTimeEvent longTimeEvent, List<EventDropHolder> dropList) {
+    public void addDrops(WorldEvent event, List<EventDropHolder> dropList) {
         WorldPartition.assertOwner();
-        eventDrops.put(longTimeEvent, dropList);
+        eventDrops.put(event, dropList);
     }
 
-    public void removeDrops(LongTimeEvent longTimeEvent) {
+    public void removeDrops(WorldEvent event) {
         WorldPartition.assertOwner();
-        eventDrops.remove(longTimeEvent);
+        eventDrops.remove(event);
     }
 
     public void doEventDrop(Creature attacker, Attackable attackable) {
@@ -75,8 +75,8 @@ public class EventDropManager {
         }
 
         // A drop runs item and loot code, which may end an event: an event ended meanwhile drops nothing more.
-        try (Snapshot<LongTimeEvent> events = ScratchBuffers.snapshot(eventDrops.keySet())) {
-            for (LongTimeEvent event : events) {
+        try (Snapshot<WorldEvent> events = ScratchBuffers.snapshot(eventDrops.keySet())) {
+            for (WorldEvent event : events) {
                 final List<EventDropHolder> drops = eventDrops.get(event);
                 if (drops != null) {
                     drop(player, attackable, drops);

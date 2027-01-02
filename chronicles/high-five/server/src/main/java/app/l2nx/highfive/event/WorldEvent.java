@@ -24,7 +24,7 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.mechanics.script;
+package app.l2nx.highfive.event;
 
 import app.l2nx.highfive.chat.AnnouncementsTable;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -45,6 +45,7 @@ import app.l2nx.highfive.partition.WorldFact;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.script.Life;
 import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.io.File;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -65,7 +66,12 @@ import org.w3c.dom.Node;
  * @author GKR, Mobius
  */
 @Slf4j
-public final class LongTimeEvent extends Script {
+public final class WorldEvent {
+    /** Of the script, whose folder holds the configuration. */
+    private final String name;
+
+    private final Spawns spawns;
+
     private String eventName;
 
     @Getter
@@ -104,21 +110,21 @@ public final class LongTimeEvent extends Script {
         }
     }
 
-    /** The period, spawns and drops of an event whose script is of the new API. */
-    public LongTimeEvent(String name) {
-        super(name);
+    WorldEvent(String name, Spawns spawns) {
+        this.name = name;
+        this.spawns = spawns;
         loadConfig();
     }
 
     /** The event has begun, and its drops are on. */
-    public record Begun(LongTimeEvent event) implements WorldFact {}
+    public record Begun(WorldEvent event) implements WorldFact {}
 
-    public boolean isEventPeriod() {
+    boolean isEventPeriod() {
         return eventPeriod != null;
     }
 
     /** Of the event as it runs now; outside of its period one that is over. */
-    public Life getLife() {
+    Life getLife() {
         if (eventPeriod != null) {
             return eventPeriod;
         }
@@ -127,8 +133,8 @@ public final class LongTimeEvent extends Script {
         return over;
     }
 
-    @Override
-    public void onActivate() {
+    /** Begins now, later or not at all, as the date says. */
+    void start() {
         if ((startDate != null) && (endDate != null)) {
             final Date now = new Date(ClockBridge.wallMillis());
             if (isWithinRange(now)) {
@@ -162,7 +168,7 @@ public final class LongTimeEvent extends Script {
         new IXmlReader() {
             @Override
             public void load() {
-                parseDatapackFile("data/scripts/events/" + getName() + "/config.xml");
+                parseDatapackFile("data/scripts/events/" + name + "/config.xml");
             }
 
             @Override
@@ -342,15 +348,10 @@ public final class LongTimeEvent extends Script {
 
     private void spawn(NpcSpawn npcSpawn) {
         final long millisToEventEnd = endDate.getTime() - ClockBridge.wallMillis();
-        final Npc npc = addSpawn(
-                npcSpawn.npcId,
-                npcSpawn.loc.getX(),
-                npcSpawn.loc.getY(),
-                npcSpawn.loc.getZ(),
-                npcSpawn.loc.getHeading(),
-                false,
-                millisToEventEnd,
-                false);
+        final Npc npc = spawns.spawn(npcSpawn.npcId, npcSpawn.loc);
+        if (millisToEventEnd > 0) {
+            npc.scheduleDespawn(millisToEventEnd);
+        }
         if (npcSpawn.respawnTime > 0) {
             final Spawn spawn = npc.getSpawn();
             spawn.setRespawnDelay(npcSpawn.respawnTime);

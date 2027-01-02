@@ -120,7 +120,7 @@ Entry points
 
 Packets: none.
 
-Notes: used by `LongTimeEvent` scripts (domain `event`).
+Notes: used by `LongTimeEvent` scripts, in nx-l2 by `WorldEvent` (domain `event`).
 
 ### drop.herbs — Herbs
 

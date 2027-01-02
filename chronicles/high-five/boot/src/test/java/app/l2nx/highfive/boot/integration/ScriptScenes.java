@@ -45,6 +45,7 @@ import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.event.EventStarts;
+import app.l2nx.highfive.event.WorldEvent;
 import app.l2nx.highfive.handler.ActionClickHandler;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
@@ -59,7 +60,6 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
-import app.l2nx.highfive.mechanics.script.LongTimeEvent;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.network.UnconnectedClients;
@@ -1135,7 +1135,7 @@ abstract class ScriptScenes extends HighFiveServerTest {
         private void beginNow() {
             final Instant now = Instant.ofEpochMilli(ClockBridge.wallMillis());
             setPeriod(Date.from(now), Date.from(now.plus(OF_THE_EVENT)));
-            event().onActivate();
+            atTheStart().run();
         }
 
         private void setPeriod(Date begin, Date end) {
@@ -1143,10 +1143,14 @@ abstract class ScriptScenes extends HighFiveServerTest {
             ReflectionTestUtils.setField(event(), "endDate", end);
         }
 
+        private WorldEvent event() {
+            return (WorldEvent) ReflectionTestUtils.getField(atTheStart(), "arg$1");
+        }
+
         /** The only thing the script does when the server has started is to let its event look at the date. */
-        private LongTimeEvent event() {
+        private Runnable atTheStart() {
             final List<?> starts = (List<?>) ReflectionTestUtils.getField(registration(SCRIPT), "starts");
-            return (LongTimeEvent) ReflectionTestUtils.getField(starts.getFirst(), "arg$1");
+            return (Runnable) starts.getFirst();
         }
     }
 
