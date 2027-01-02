@@ -37,6 +37,7 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.Parties;
 import app.l2nx.highfive.reflection.Reentries;
@@ -518,6 +519,25 @@ class ChambersOfDelusionTest {
                     isLedTo(leader, chamber, present);
                 }
             }
+        }
+
+        /** And leaves alone who has left the chamber before their turn. */
+        @ParameterizedTest
+        @ValueSource(strings = {"next_room", "go_out"})
+        void manager_shouldMoveTheParty_oneByOne(String link) {
+            List.of(leader, member).forEach(player -> standsAt(player, new Location(100, 200, 300)));
+            enter(Chamber.EAST);
+            holdsAMark(leader);
+
+            try (BusyMassWork crowd = new BusyMassWork()) {
+                click(leader, Chamber.EAST, link);
+                verifyNoInteractions(movements);
+                stage.put(member, 0);
+                crowd.end();
+            }
+
+            verify(movements).teleportNear(eq(leader), any());
+            isNotLed(member);
         }
 
         @ParameterizedTest(name = "{0}: {1}")

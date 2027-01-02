@@ -58,6 +58,7 @@ import app.l2nx.highfive.world.movement.Movements;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -360,7 +361,7 @@ public final class ChambersOfDelusion implements Script {
             run.room = isTimeForTheRaid(manager, byTime) ? chamber.raidRoom() : anotherRoom(run.room);
             final Location place =
                     new Location(run.room.getX(), run.room.getY(), run.room.getZ(), 0, manager.getInstanceId());
-            thoseInside(manager, run.party).forEach(member -> movements.teleportNear(member, place));
+            inTurn(manager, thoseInside(manager, run.party), member -> movements.teleportNear(member, place));
 
             if (chamber.great() && (run.room == chamber.raidRoom())) {
                 runs.endIn(manager, runs.timeLeft(manager).plus(FOR_A_GREAT_RAID));
@@ -370,6 +371,16 @@ public final class ChambersOfDelusion implements Script {
             } else {
                 planTheChange(manager, drawnWait());
             }
+        }
+
+        /** A whole party would take too long for one pass of the world. Who has left the chamber before their turn is left alone. */
+        private void inTurn(Npc manager, List<Player> players, Consumer<Player> piece) {
+            final TimerScope turns = runs.timers(manager);
+            players.forEach(player -> turns.inTurn(() -> {
+                if (player.getInstanceId() == manager.getInstanceId()) {
+                    piece.accept(player);
+                }
+            }));
         }
 
         private boolean isTimeForTheRaid(Npc manager, boolean byTime) {
@@ -421,7 +432,7 @@ public final class ChambersOfDelusion implements Script {
             final Run run = runs.of(manager);
             run.change.cancelAll();
             run.watch.cancelAll();
-            thoseInside(manager, click.player().getParty()).forEach(member -> leadOut(manager, member));
+            inTurn(manager, thoseInside(manager, click.player().getParty()), member -> leadOut(manager, member));
             runs.closeOnceEmpty(manager);
         }
 
