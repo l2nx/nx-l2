@@ -504,8 +504,8 @@ Nothing is sent this way any more: every answer is a view event.
 - **Passwords** are Argon2id by Spring Security's `DelegatingPasswordEncoder`, 19 MiB, 2 iterations, one lane, the
   minimum of the
   [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html);
-  its own preset has 16 MiB. A stored hash with weaker parameters is made anew after a successful login. A hash of any
-  other kind fails like a wrong password.
+  its own preset has 16 MiB. A stored hash with weaker parameters is made anew after a successful login, unless it
+  has changed since it was read. A hash of any other kind fails like a wrong password.
   - **The time of an answer does not tell which logins exist:** an unknown account costs one hash too. Until an account
     logs in once, its older 16 MiB hash answers about 3 ms sooner.
   - **A hash is about 20 ms and 19.8 MiB of heap** on one thread of a desktop CPU, 31 ms with four at once, so an
@@ -530,9 +530,6 @@ Nothing is sent this way any more: every answer is a view event.
   - More than 20 failures of an account in a minute from all sources hold every source for 5 s, except the one of its
     last successful login, so a host rotating through many /64s cannot hold the owner out.
   - A database error is no failed password and counts towards nothing.
-- **A new password the client cannot send back intact is refused** (over 16 UTF-8 bytes, a zero character, an unpaired
-  surrogate, whitespace at its edges). The old one is compared in Java, and the hash is replaced only if it is still the
-  one that was read.
 - **No ports and commands here:** the login server is one small process without slices, so a handler per client record
   suffices.
 - **A packet is judged by the state the one before it leaves,** on the channel's lane just before its handler runs; out
@@ -583,11 +580,9 @@ is kept.
   - On the game server the world loop and the threads of the logins only hand a message over, without a lock, and one
     thread (`l2nx-gs-link`) writes: under a monitor a storm of logins held the loop for up to 9 ms
     ([#663](https://github.com/l2nx/nx-l2/issues/663)).
-  - What touches the database or hashes a password runs on a second lane in its order, so an authentication does not
-    wait behind a password change.
-  - **What a lane accepted still runs after the link ends,** or a ban would be lost with the stream; a password change
-    is the exception, since its answer reaches nobody. A login server that stops waits for these tasks without a
-    deadline, on purpose.
+  - What touches the database runs on a second lane in its order, so an authentication does not wait behind a ban.
+  - **What a lane accepted still runs after the link ends,** or a ban would be lost with the stream. A login server that
+    stops waits for these tasks without a deadline, on purpose.
 - **A message that cannot be read is dropped with a warning and the stream stays,** so one bad message never lists the
   server down and frees its accounts. One out of protocol order ends it.
 - **The server list takes the address of the first pair whose subnet holds the client's address.** A client no pair
@@ -611,9 +606,8 @@ is kept.
     kept in memory only; a repeat of the command brings it back after a restart.
   - **A stored ban ends open sessions:** checked after the command, after a login and after every report of accounts, so
     one stored in between still ends them.
-- **`ReportRoute` and `ChangePassword` act for the player,** so they apply only to an account on the server that sent
-  them.
-- **A lost link fails what waits for it at once,** a login or a password change, instead of leaving it waiting.
+- **`ReportRoute` acts for the player,** so it applies only to an account on the server that sent it.
+- **A lost link fails a login that waits for it at once,** instead of leaving it waiting.
 - **Game code talks to the login server only through the slice `login`** and its `LoginPort`; what comes in is a command
   (§8, [wiring-layout §4](003-engine-core/wiring-layout.md#ports)).
   - `KickAccount` runs in order with the player's packets. Without a live session the lane frees the account and first

@@ -32,7 +32,6 @@ import app.l2nx.gslink.v1.GsLinkProto.GameServerMessage;
 import app.l2nx.gslink.v1.GsLinkProto.LoginServerMessage;
 import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.login.account.AccountService;
-import app.l2nx.login.account.PasswordChangeOutcome;
 import app.l2nx.login.gameserver.GameServerRegistry;
 import app.l2nx.login.gameserver.GameServerTable;
 import app.l2nx.login.gameserver.model.GameServerInfo;
@@ -64,7 +63,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.scheduling.TaskScheduler;
 
 /**
- * The stream lane runs only in-memory work; database and password-hash work runs in order on the link's database lane,
+ * The stream lane runs only in-memory work; what touches the database runs in order on the link's database lane,
  * so an {@code Authenticate} never waits behind it. The database lane, the deadline and other threads send through
  * the writer.
  */
@@ -215,7 +214,6 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
             case CHANGE_ACCESS_LEVEL -> changeAccessLevel(message.getChangeAccessLevel());
             case REPORT_ROUTE -> reportRoute(message.getReportRoute());
             case SET_BANNED_UNTIL -> setBannedUntil(message.getSetBannedUntil());
-            case CHANGE_PASSWORD -> changePassword(message.getChangePassword());
             case CHARACTER_REPORT -> characterReport(message.getCharacterReport());
             case PUBLISH_LISTING -> publishListing(message.getPublishListing());
             case REGISTER, MESSAGE_NOT_SET ->
@@ -508,65 +506,16 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
                 .build());
     }
 
-    private void changePassword(GsLinkProto.ChangePassword request) {
-        final UUID accountId;
-        try {
-            accountId = uuid(request.getAccountId());
-        } catch (UnreadableMessage e) {
-            // The player waits for this answer.
-            passwordChangeResult(request.getRequestId(), request.getCharacterName(), PasswordChangeOutcome.FAILED);
-            throw e;
+    private void runOnDatabaseLane(String what, Runnable work) {
+        if (!databaseLanes.execute(databaseLane, work)) {
+            laneRefused(what, databaseLane.isClosed() ? STOPPING : "its database lane is full");
         }
-        final boolean onServer = hasAccountOnGameServer(accountId);
-        final int serverId = getServerId();
-        final boolean accepted = runOnDatabaseLane("a password change", () -> {
-            // Its answer can no longer reach the player, who would not learn that the password changed.
-            if (state.get() == State.ENDED) {
-                return;
-            }
-            final PasswordChangeOutcome outcome = accountService.changePassword(
-                    accountId,
-                    request.getCharacterName(),
-                    request.getOldPassword(),
-                    request.getNewPassword(),
-                    onServer,
-                    serverId);
-            passwordChangeResult(request.getRequestId(), request.getCharacterName(), outcome);
-        });
-        if (!accepted) {
-            passwordChangeResult(request.getRequestId(), request.getCharacterName(), PasswordChangeOutcome.FAILED);
-        }
-    }
-
-    private boolean runOnDatabaseLane(String what, Runnable work) {
-        if (databaseLanes.execute(databaseLane, work)) {
-            return true;
-        }
-        laneRefused(what, databaseLane.isClosed() ? STOPPING : "its database lane is full");
-        return false;
     }
 
     private void laneRefused(String what, String reason) {
         if (RATE.tryAcquire("database-lane")) {
             log.warn("Dropped {} of {}: {}.", what, describe(), reason);
         }
-    }
-
-    private void passwordChangeResult(String requestId, String characterName, PasswordChangeOutcome outcome) {
-        writer.send(LoginServerMessage.newBuilder()
-                .setPasswordChangeResult(GsLinkProto.PasswordChangeResult.newBuilder()
-                        .setRequestId(requestId)
-                        .setCharacterName(characterName)
-                        .setOutcome(
-                                switch (outcome) {
-                                    case CHANGED -> GsLinkProto.PasswordChangeOutcome.PASSWORD_CHANGE_OUTCOME_CHANGED;
-                                    case INVALID -> GsLinkProto.PasswordChangeOutcome.PASSWORD_CHANGE_OUTCOME_INVALID;
-                                    case WRONG_CURRENT_PASSWORD ->
-                                        GsLinkProto.PasswordChangeOutcome
-                                                .PASSWORD_CHANGE_OUTCOME_WRONG_CURRENT_PASSWORD;
-                                    case FAILED -> GsLinkProto.PasswordChangeOutcome.PASSWORD_CHANGE_OUTCOME_FAILED;
-                                }))
-                .build());
     }
 
     private void characterReport(GsLinkProto.CharacterReport report) {

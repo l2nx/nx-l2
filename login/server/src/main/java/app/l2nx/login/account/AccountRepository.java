@@ -69,7 +69,6 @@ public class AccountRepository {
         SET pc_ip = ?::inet, hop1 = ?::inet, hop2 = ?::inet, hop3 = ?::inet, hop4 = ?::inet
         WHERE id = ?\
         """;
-    private static final String SELECT_PASSWORD = "SELECT password FROM accounts WHERE id = ?";
     private static final String REPLACE_PASSWORD = "UPDATE accounts SET password = ? WHERE id = ? AND password = ?";
     private static final String SELECT_IP_RULES =
             "SELECT host(ip) AS ip, rule FROM account_ip_rules WHERE account_id = ?";
@@ -173,10 +172,6 @@ public class AccountRepository {
                 .param(hop4)
                 .param(id)
                 .update();
-    }
-
-    public Optional<String> findPassword(UUID id) {
-        return jdbcClient.sql(SELECT_PASSWORD).param(id).query(String.class).optional();
     }
 
     /** @return whether the stored hash was still {@code readHash} and is now {@code newHash} */

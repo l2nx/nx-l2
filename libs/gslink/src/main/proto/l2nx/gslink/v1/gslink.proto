@@ -27,10 +27,11 @@ message GameServerMessage {
     ChangeAccessLevel change_access_level = 5;
     ReportRoute report_route = 6;
     SetBannedUntil set_banned_until = 7;
-    ChangePassword change_password = 8;
     CharacterReport character_report = 9;
     PublishListing publish_listing = 10;
   }
+  reserved 8;
+  reserved "change_password";
 }
 
 message LoginServerMessage {
@@ -39,9 +40,10 @@ message LoginServerMessage {
     AuthenticationResult authentication_result = 2;
     KickAccount kick_account = 3;
     ReportCharacters report_characters = 4;
-    PasswordChangeResult password_change_result = 5;
     CommandApplied command_applied = 6;
   }
+  reserved 5;
+  reserved "password_change_result";
 }
 
 message Register {
@@ -136,15 +138,6 @@ message SetBannedUntil {
   google.protobuf.Timestamp issued_at = 6;
 }
 
-message ChangePassword {
-  string account_id = 1;
-  string character_name = 2;
-  string old_password = 3;
-  string new_password = 4;
-  // Echoed in the PasswordChangeResult.
-  string request_id = 5;
-}
-
 // The answer to ReportCharacters; ReportCharacters itself is the login server's request.
 message CharacterReport {
   string account_id = 1;
@@ -184,20 +177,4 @@ message ReportCharacters {
 // Sent once the command is stored, or when it can never apply: an unknown account, or a later command set the field.
 message CommandApplied {
   string command_id = 1;
-}
-
-// The game server has the words for each, in the language of the player.
-enum PasswordChangeOutcome {
-  PASSWORD_CHANGE_OUTCOME_FAILED = 0;
-  PASSWORD_CHANGE_OUTCOME_CHANGED = 1;
-  // One of the two passwords is empty, or no client could send the new one.
-  PASSWORD_CHANGE_OUTCOME_INVALID = 2;
-  PASSWORD_CHANGE_OUTCOME_WRONG_CURRENT_PASSWORD = 3;
-}
-
-message PasswordChangeResult {
-  string character_name = 1;
-  PasswordChangeOutcome outcome = 2;
-  // The request_id of the ChangePassword this answers.
-  string request_id = 3;
 }

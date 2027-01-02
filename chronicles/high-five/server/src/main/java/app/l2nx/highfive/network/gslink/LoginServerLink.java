@@ -601,7 +601,7 @@ public class LoginServerLink implements LoginPort, DisposableBean {
                             : null;
                 case KICK_ACCOUNT -> message.getKickAccount().getAccountId();
                 case REPORT_CHARACTERS -> message.getReportCharacters().getAccountId();
-                case REGISTRATION_RESULT, PASSWORD_CHANGE_RESULT, COMMAND_APPLIED, MESSAGE_NOT_SET -> null;
+                case REGISTRATION_RESULT, COMMAND_APPLIED, MESSAGE_NOT_SET -> null;
             };
         }
 

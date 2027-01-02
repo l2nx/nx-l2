@@ -39,7 +39,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DuplicateKeyException;
@@ -437,93 +436,6 @@ class AccountServiceTest {
             service.reportRoute(ACCOUNT, "10.0.0.1", List.of("10.0.0.2"), false, SERVER);
 
             verifyNoInteractions(repository);
-        }
-    }
-
-    @Nested
-    class ChangePassword {
-        @Test
-        void changePassword_shouldStoreANewHash_whenTheCurrentPasswordMatches() {
-            final String current = ENCODER.encode("old-pass");
-            when(repository.findPassword(ACCOUNT)).thenReturn(Optional.of(current));
-            when(repository.replacePassword(eq(ACCOUNT), eq(current), anyString()))
-                    .thenReturn(true);
-
-            final PasswordChangeOutcome actual = changePassword("old-pass", "new-pass", true);
-
-            assertThat(actual).isEqualTo(PasswordChangeOutcome.CHANGED);
-            final ArgumentCaptor<String> hash = ArgumentCaptor.captor();
-            verify(repository).replacePassword(eq(ACCOUNT), eq(current), hash.capture());
-            assertThat(ENCODER.matches("new-pass", hash.getValue())).isTrue();
-        }
-
-        @Test
-        void changePassword_shouldAnswerMismatch_andChangeNothing_whenTheCurrentPasswordDiffers() {
-            when(repository.findPassword(ACCOUNT)).thenReturn(Optional.of(ENCODER.encode("other-pass")));
-
-            final PasswordChangeOutcome actual = changePassword("old-pass", "new-pass", true);
-
-            assertThat(actual).isEqualTo(PasswordChangeOutcome.WRONG_CURRENT_PASSWORD);
-            verify(repository, never()).replacePassword(any(), anyString(), anyString());
-        }
-
-        @Test
-        void changePassword_shouldAnswerFailed_whenAnotherChangeWonTheRace() {
-            when(repository.findPassword(ACCOUNT)).thenReturn(Optional.of(ENCODER.encode("old-pass")));
-
-            final PasswordChangeOutcome actual = changePassword("old-pass", "new-pass", true);
-
-            assertThat(actual).isEqualTo(PasswordChangeOutcome.FAILED);
-        }
-
-        @Test
-        void changePassword_shouldAnswerFailed_whenTheAccountIsUnknown() {
-            when(repository.findPassword(ACCOUNT)).thenReturn(Optional.empty());
-
-            final PasswordChangeOutcome actual = changePassword("old-pass", "new-pass", true);
-
-            assertThat(actual).isEqualTo(PasswordChangeOutcome.FAILED);
-            verify(repository, never()).replacePassword(any(), anyString(), anyString());
-        }
-
-        @ParameterizedTest(name = "old \"{0}\", new \"{1}\"")
-        @CsvSource({"'', new-pass", "old-pass, ''"})
-        void changePassword_shouldAnswerInvalidData_whenAPasswordIsEmpty(String oldPassword, String newPassword) {
-            final PasswordChangeOutcome actual = changePassword(oldPassword, newPassword, true);
-
-            assertThat(actual).isEqualTo(PasswordChangeOutcome.INVALID);
-            verifyNoInteractions(repository);
-        }
-
-        @ParameterizedTest(name = "new \"{0}\"")
-        @ValueSource(strings = {"seventeen_bytes_p", "пароль_пароль", " new-pass", "new-pass ", "   "})
-        void changePassword_shouldAnswerInvalidData_andChangeNothing_whenTheClientCannotSendTheNewPassword(
-                String newPassword) {
-            final PasswordChangeOutcome actual = changePassword("old-pass", newPassword, true);
-
-            assertThat(actual).isEqualTo(PasswordChangeOutcome.INVALID);
-            verifyNoInteractions(repository);
-        }
-
-        @Test
-        void changePassword_shouldAnswerFailed_whenTheStoreFails() {
-            when(repository.findPassword(ACCOUNT)).thenThrow(new QueryTimeoutException("statement timeout"));
-
-            final PasswordChangeOutcome actual = changePassword("old-pass", "new-pass", true);
-
-            assertThat(actual).isEqualTo(PasswordChangeOutcome.FAILED);
-        }
-
-        @Test
-        void changePassword_shouldAnswerFailed_andChangeNothing_whenTheAccountIsNotOnTheServer() {
-            final PasswordChangeOutcome actual = changePassword("old-pass", "new-pass", false);
-
-            assertThat(actual).isEqualTo(PasswordChangeOutcome.FAILED);
-            verifyNoInteractions(repository);
-        }
-
-        private PasswordChangeOutcome changePassword(String oldPassword, String newPassword, boolean onServer) {
-            return service.changePassword(ACCOUNT, "Hero", oldPassword, newPassword, onServer, SERVER);
         }
     }
 }

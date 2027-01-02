@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
@@ -27,7 +26,6 @@ import app.l2nx.gslink.v1.GsLinkProto.LoginServerMessage;
 import app.l2nx.login.account.AccountInfo;
 import app.l2nx.login.account.AccountRepository;
 import app.l2nx.login.account.AccountService;
-import app.l2nx.login.account.PasswordChangeOutcome;
 import app.l2nx.login.config.LoginProperties;
 import app.l2nx.login.config.TestLoginProperties;
 import app.l2nx.login.gameserver.GameServerRegistry;
@@ -82,6 +80,7 @@ class GameServerLinkTest {
     private static final UUID ACCOUNT = UUID.fromString("0192f0a0-0000-7000-8000-000000000001");
     private static final UUID REQUEST = UUID.fromString("0192f0a0-0000-7000-8000-0000000000aa");
     private static final UUID COMMAND = UUID.fromString("0192f0a0-0000-7000-8000-0000000000c1");
+    private static final Instant ISSUED_AT = Instant.parse("2026-12-21T10:00:00.000001Z");
     private static final long VERIFY_MILLIS = 5_000;
 
     @TempDir
@@ -468,7 +467,6 @@ class GameServerLinkTest {
     class AccountRequests {
         private static final UUID SECOND_COMMAND = UUID.fromString("0192f0a0-0000-7000-8000-0000000000c2");
         private static final Instant BANNED_UNTIL = Instant.parse("2026-12-24T18:30:00Z");
-        private static final Instant ISSUED_AT = Instant.parse("2026-12-21T10:00:00.000001Z");
 
         @Test
         void changeAccessLevel_shouldAckTheCommand_onceTheLevelIsStored() throws Exception {
@@ -641,79 +639,40 @@ class GameServerLinkTest {
         }
 
         @Test
-        void changePassword_shouldAnswerWithTheTextOfTheAccountService() throws Exception {
+        void changeAccessLevel_shouldDropTheNextCommand_andKeepTheStream_whenTheDatabaseLaneIsFull() throws Exception {
             final GameServerLink link = registered();
-            link.onNext(accountsEntered(ACCOUNT));
-            when(accounts.changePassword(ACCOUNT, "Hero", "old-pass", "new-pass", true, 1))
-                    .thenReturn(PasswordChangeOutcome.CHANGED);
-
-            link.onNext(changePassword());
-
-            final GsLinkProto.PasswordChangeResult actual = responses.next().getPasswordChangeResult();
-            assertThat(actual.getCharacterName()).isEqualTo("Hero");
-            assertThat(actual.getOutcome())
-                    .isEqualTo(GsLinkProto.PasswordChangeOutcome.PASSWORD_CHANGE_OUTCOME_CHANGED);
-            assertThat(actual.getRequestId()).isEqualTo(REQUEST.toString());
-        }
-
-        @Test
-        void changePassword_shouldAnswerTheFailure_andKeepTheStream_whenTheAccountIdIsMalformed() throws Exception {
-            final GameServerLink link = registered();
-            final GameServerMessage message = changePassword();
-
-            link.onNext(message.toBuilder()
-                    .setChangePassword(message.getChangePassword().toBuilder().setAccountId("not-a-uuid"))
-                    .build());
-
-            assertThat(responses.next().getPasswordChangeResult().getOutcome())
-                    .isEqualTo(GsLinkProto.PasswordChangeOutcome.PASSWORD_CHANGE_OUTCOME_FAILED);
-            assertThat(responses.isEnded()).isFalse();
-        }
-
-        @Test
-        void changePassword_shouldPassThatTheAccountIsNotOnTheServer() throws Exception {
-            final GameServerLink link = registered();
-            when(accounts.changePassword(ACCOUNT, "Hero", "old-pass", "new-pass", false, 1))
-                    .thenReturn(PasswordChangeOutcome.FAILED);
-
-            link.onNext(changePassword());
-
-            assertThat(responses.next().getPasswordChangeResult().getOutcome())
-                    .isEqualTo(GsLinkProto.PasswordChangeOutcome.PASSWORD_CHANGE_OUTCOME_FAILED);
-        }
-
-        @Test
-        void changePassword_shouldAnswerTheFailure_whenTheDatabaseLaneIsFull() throws Exception {
-            final GameServerLink link = registered();
+            final CountDownLatch held = new CountDownLatch(1);
             final CountDownLatch database = new CountDownLatch(1);
-            when(accounts.changePassword(any(), anyString(), anyString(), anyString(), anyBoolean(), anyInt()))
-                    .thenAnswer(invocation -> {
-                        database.await();
-                        return PasswordChangeOutcome.CHANGED;
-                    });
+            when(accounts.changeAccessLevel(any(), anyInt(), any(), anyInt())).thenAnswer(_ -> {
+                held.countDown();
+                database.await();
+                return true;
+            });
+            final CompletableFuture<Void> delivered = new CompletableFuture<>();
             try {
-                // One change holds the lane, the limit waits behind it, the next one finds the lane full.
-                deliver(() -> {
-                    for (int i = 0; i < GameServerLink.DATABASE_LANE_LIMIT + 2; i++) {
-                        link.onNext(changePassword());
-                    }
-                });
+                link.onNext(changeAccessLevel(COMMAND, 0));
+                assertThat(held.await(VERIFY_MILLIS, TimeUnit.MILLISECONDS)).isTrue();
 
-                assertThat(responses.next().getPasswordChangeResult().getOutcome())
-                        .isEqualTo(GsLinkProto.PasswordChangeOutcome.PASSWORD_CHANGE_OUTCOME_FAILED);
+                // The first change holds the lane and the limit waits behind it: the last one finds no room.
+                deliver(() -> {
+                    for (int i = 0; i < GameServerLink.DATABASE_LANE_LIMIT; i++) {
+                        link.onNext(changeAccessLevel(COMMAND, 0));
+                    }
+                    link.onNext(changeAccessLevel(SECOND_COMMAND, 0));
+                    delivered.complete(null);
+                });
+                delivered.get(VERIFY_MILLIS, TimeUnit.MILLISECONDS);
             } finally {
                 database.countDown();
             }
-        }
 
-        private static GameServerMessage changeAccessLevel(UUID commandId, int level) {
-            return GameServerMessage.newBuilder()
-                    .setChangeAccessLevel(GsLinkProto.ChangeAccessLevel.newBuilder()
-                            .setCommandId(commandId.toString())
-                            .setAccountId(ACCOUNT.toString())
-                            .setLevel(level)
-                            .setIssuedAt(timestamp(ISSUED_AT)))
-                    .build();
+            databaseLanes.awaitIdle();
+            assertThat(responses.remaining())
+                    .hasSize(GameServerLink.DATABASE_LANE_LIMIT + 1)
+                    .allSatisfy(
+                            response -> assertThat(response.getCommandApplied().getCommandId())
+                                    .isEqualTo(COMMAND.toString()));
+            assertThat(responses.isEnded()).isFalse();
         }
 
         /** @param bannedUntil {@code null} for an unset time, @param ip {@code null} for an unset address */
@@ -730,23 +689,22 @@ class GameServerLinkTest {
             }
             return GameServerMessage.newBuilder().setSetBannedUntil(ban).build();
         }
-
-        private static Timestamp timestamp(Instant time) {
-            return Timestamp.newBuilder()
-                    .setSeconds(time.getEpochSecond())
-                    .setNanos(time.getNano())
-                    .build();
-        }
     }
 
-    static GameServerMessage changePassword() {
+    private static GameServerMessage changeAccessLevel(UUID commandId, int level) {
         return GameServerMessage.newBuilder()
-                .setChangePassword(GsLinkProto.ChangePassword.newBuilder()
-                        .setRequestId(REQUEST.toString())
+                .setChangeAccessLevel(GsLinkProto.ChangeAccessLevel.newBuilder()
+                        .setCommandId(commandId.toString())
                         .setAccountId(ACCOUNT.toString())
-                        .setCharacterName("Hero")
-                        .setOldPassword("old-pass")
-                        .setNewPassword("new-pass"))
+                        .setLevel(level)
+                        .setIssuedAt(timestamp(ISSUED_AT)))
+                .build();
+    }
+
+    private static Timestamp timestamp(Instant time) {
+        return Timestamp.newBuilder()
+                .setSeconds(time.getEpochSecond())
+                .setNanos(time.getNano())
                 .build();
     }
 
@@ -835,18 +793,17 @@ class GameServerLinkTest {
         }
 
         @Test
-        void authenticate_shouldAnswer_whileAPasswordChangeWaitsForTheDatabase() throws Exception {
+        void authenticate_shouldAnswer_whileAnAccessLevelChangeWaitsForTheDatabase() throws Exception {
             final GameServerLink link = registered(1, HEX_ID, true);
             playOk(1);
             final CountDownLatch database = new CountDownLatch(1);
-            when(accounts.changePassword(any(), anyString(), anyString(), anyString(), anyBoolean(), anyInt()))
-                    .thenAnswer(invocation -> {
-                        database.await();
-                        return PasswordChangeOutcome.CHANGED;
-                    });
+            when(accounts.changeAccessLevel(any(), anyInt(), any(), anyInt())).thenAnswer(_ -> {
+                database.await();
+                return true;
+            });
             try {
                 deliver(() -> {
-                    link.onNext(changePassword());
+                    link.onNext(changeAccessLevel(COMMAND, 0));
                     link.onNext(authenticate(ISSUED));
                 });
 
@@ -857,8 +814,7 @@ class GameServerLinkTest {
             } finally {
                 database.countDown();
             }
-            assertThat(responses.next().getPasswordChangeResult().getOutcome())
-                    .isEqualTo(GsLinkProto.PasswordChangeOutcome.PASSWORD_CHANGE_OUTCOME_CHANGED);
+            assertThat(responses.next().getCommandApplied().getCommandId()).isEqualTo(COMMAND.toString());
         }
 
         @Test

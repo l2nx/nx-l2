@@ -27,16 +27,13 @@ import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.login.account.AccountAuthentication.Authenticated;
 import app.l2nx.login.account.AccountAuthentication.Refused;
 import app.l2nx.login.config.LoginProperties;
-import app.l2nx.login.protocol.LoginVariant;
 import app.l2nx.login.session.AddressBans;
 import app.l2nx.login.session.LoginBackoff;
 import app.l2nx.password.PasswordHashRefusedException;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -67,14 +64,9 @@ public class AccountService implements InitializingBean {
      */
     private String unknownAccountHash;
 
-    /** A new password must reach the server through every variant it serves, or a client could not log in with it. */
-    private Set<LoginVariant> servedVariants;
-
     @Override
     public void afterPropertiesSet() {
         unknownAccountHash = encoder.encode("unknown-account");
-        servedVariants = EnumSet.noneOf(LoginVariant.class);
-        properties.client().ports().forEach(port -> servedVariants.add(port.variant()));
     }
 
     /**
@@ -276,93 +268,6 @@ public class AccountService implements InitializingBean {
 
     private static String hop(List<String> hops, int index) {
         return (index < hops.size()) ? hops.get(index) : null;
-    }
-
-    /** Only for an account on the requesting game server: the player changes its own password there. */
-    public PasswordChangeOutcome changePassword(
-            UUID accountId,
-            String characterName,
-            String oldPassword,
-            String newPassword,
-            boolean onServer,
-            int serverId) {
-        if (!onServer) {
-            log.warn(
-                    "Refused a password change of account {} requested by player {}: not on game server {}.",
-                    accountId,
-                    characterName,
-                    serverId);
-            return PasswordChangeOutcome.FAILED;
-        }
-        if (oldPassword.isEmpty() || newPassword.isEmpty()) {
-            if (RATE.tryAcquire("empty-password")) {
-                log.warn(
-                        "Refused a password change of account {} requested by player {} on game server {}: an empty"
-                                + " password.",
-                        accountId,
-                        characterName,
-                        serverId);
-            }
-            return PasswordChangeOutcome.INVALID;
-        }
-        if (!carriedByEveryVariant(newPassword)) {
-            log.warn(
-                    "Refused a password change of account {} requested by player {} on game server {}: the client"
-                            + " cannot send the new password.",
-                    accountId,
-                    characterName,
-                    serverId);
-            return PasswordChangeOutcome.INVALID;
-        }
-        try {
-            final String current = repository.findPassword(accountId).orElse(null);
-            if (current == null) {
-                log.warn(
-                        "Refused a password change of unknown account {} requested by player {} on game server {}.",
-                        accountId,
-                        characterName,
-                        serverId);
-                return PasswordChangeOutcome.FAILED;
-            }
-            if (!encoder.matches(oldPassword, current)) {
-                if (RATE.tryAcquire("current-password-mismatch")) {
-                    log.warn(
-                            "Refused a password change of account {} requested by player {} on game server {}: the"
-                                    + " current password does not match.",
-                            accountId,
-                            characterName,
-                            serverId);
-                }
-                return PasswordChangeOutcome.WRONG_CURRENT_PASSWORD;
-            }
-            if (!repository.replacePassword(accountId, current, encoder.encode(newPassword))) {
-                log.warn(
-                        "Password change of account {} requested by player {} on game server {} lost a race with"
-                                + " another change.",
-                        accountId,
-                        characterName,
-                        serverId);
-                return PasswordChangeOutcome.FAILED;
-            }
-            log.info(
-                    "Changed the password of account {} requested by player {} on game server {}.",
-                    accountId,
-                    characterName,
-                    serverId);
-            return PasswordChangeOutcome.CHANGED;
-        } catch (DataAccessException | IllegalArgumentException | PasswordHashRefusedException e) {
-            log.warn(
-                    "Error while changing the password of account {} requested by player {} on game server {}.",
-                    accountId,
-                    characterName,
-                    serverId,
-                    e);
-            return PasswordChangeOutcome.FAILED;
-        }
-    }
-
-    private boolean carriedByEveryVariant(String password) {
-        return servedVariants.stream().allMatch(variant -> variant.carriesPassword(password));
     }
 
     private enum Outcome {

@@ -286,43 +286,30 @@ class AccountRepositoryTest extends RepositoryTest {
     class ReplacePassword {
         @Test
         void replacePassword_shouldChange_whenTheStoredHashIsTheReadOne() {
-            final UUID id = insertAccount(uniqueLogin(), PASSWORD, 0);
+            final String login = uniqueLogin();
+            final UUID id = insertAccount(login, PASSWORD, 0);
 
             final boolean actual = repository.replacePassword(id, PASSWORD, NEW_PASSWORD);
 
             assertThat(actual).isTrue();
-            assertThat(repository.findPassword(id)).contains(NEW_PASSWORD);
+            assertThat(account(login)).containsEntry("password", NEW_PASSWORD);
         }
 
         @Test
         void replacePassword_shouldKeep_whenTheStoredHashChanged() {
-            final UUID id = insertAccount(uniqueLogin(), PASSWORD, 0);
+            final String login = uniqueLogin();
+            final UUID id = insertAccount(login, PASSWORD, 0);
 
             final boolean actual = repository.replacePassword(id, "{argon2}read-before-a-change", NEW_PASSWORD);
 
             assertThat(actual).isFalse();
-            assertThat(repository.findPassword(id)).contains(PASSWORD);
+            assertThat(account(login)).containsEntry("password", PASSWORD);
         }
 
         @Test
         void replacePassword_shouldReturnFalse_whenAccountMissing() {
             assertThat(repository.replacePassword(UUID.randomUUID(), PASSWORD, NEW_PASSWORD))
                     .isFalse();
-        }
-    }
-
-    @Nested
-    class FindPassword {
-        @Test
-        void findPassword_shouldReturnStoredHash() {
-            final UUID id = insertAccount(uniqueLogin(), PASSWORD, 0);
-
-            assertThat(repository.findPassword(id)).contains(PASSWORD);
-        }
-
-        @Test
-        void findPassword_shouldBeEmpty_whenAccountMissing() {
-            assertThat(repository.findPassword(UUID.randomUUID())).isEmpty();
         }
     }
 
