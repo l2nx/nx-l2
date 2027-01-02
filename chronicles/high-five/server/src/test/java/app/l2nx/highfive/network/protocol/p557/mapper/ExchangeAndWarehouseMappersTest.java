@@ -25,9 +25,11 @@ import app.l2nx.highfive.network.protocol.Rows;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.warehouse.WarehouseKind;
 import app.l2nx.highfive.warehouse.view.DepositShown;
+import app.l2nx.highfive.warehouse.view.WarehouseInspected;
 import app.l2nx.highfive.warehouse.view.WithdrawalShown;
 import app.l2nx.protocol.game.p557.serverpackets.Item;
 import app.l2nx.protocol.game.p557.serverpackets.SEnchantResult;
+import app.l2nx.protocol.game.p557.wire.SGmViewWarehouseWithdrawList;
 import app.l2nx.protocol.game.p557.wire.SPackageSendableList;
 import app.l2nx.protocol.game.p557.wire.SPackageToList;
 import app.l2nx.protocol.game.p557.wire.STradeAdd;
@@ -58,6 +60,14 @@ class ExchangeAndWarehouseMappersTest {
             .enchantOptions(List.of())
             .build();
     private final Item shown = items.item(arrows);
+
+    @Test
+    void inspectedWarehouse_shouldBeAHeaderAndAPage() {
+        assertThat(Rows.packet(warehouse, new WarehouseInspected("Al", 70, List.of(arrows))))
+                .isEqualTo(List.of(
+                        new SGmViewWarehouseWithdrawList.Header("Al", 70, 1),
+                        new SGmViewWarehouseWithdrawList.Page(List.of(shown))));
+    }
 
     @Test
     void asked_shouldTellTheLevel() {

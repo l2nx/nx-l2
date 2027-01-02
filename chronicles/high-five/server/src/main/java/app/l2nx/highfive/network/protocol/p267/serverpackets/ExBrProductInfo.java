@@ -23,28 +23,28 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.shop.view.MallProductShown;
+import app.l2nx.highfive.shop.view.MallProduct;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author Mobius
  */
 public class ExBrProductInfo extends ServerPacket {
-    private final MallProductShown event;
+    private final MallProduct product;
 
-    public ExBrProductInfo(MallProductShown event) {
-        this.event = event;
+    public ExBrProductInfo(MallProduct product) {
+        this.product = product;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_BR_PRODUCT_INFO.writeId(this, buffer);
-        buffer.writeInt(event.id());
-        buffer.writeInt(event.price());
+        buffer.writeInt(product.id());
+        buffer.writeInt(product.price());
         buffer.writeInt(1); // components size
-        buffer.writeInt(event.itemTemplateId());
-        buffer.writeInt(event.count());
-        buffer.writeInt(event.weight());
-        buffer.writeInt(event.tradable());
+        buffer.writeInt(product.itemTemplateId());
+        buffer.writeInt(product.count());
+        buffer.writeInt(product.weight());
+        buffer.writeInt(product.tradable());
     }
 }

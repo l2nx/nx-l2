@@ -17,21 +17,23 @@ public record SSkillList(List<Entry> skills) implements WirePacket {
 
     /** @param subLevel the enchant, 0 for none */
     @Builder(toBuilder = true)
-    public record Entry(int id, int level, int subLevel, boolean passive, boolean disabled, boolean enchantable) {}
+    public record Entry(int id, int level, int subLevel, boolean passive, boolean disabled, boolean enchantable) {
+        void write(ByteBuf out) {
+            out.writeIntLE(passive ? 1 : 0);
+            out.writeShortLE(level);
+            out.writeShortLE(subLevel);
+            out.writeIntLE(id);
+            out.writeIntLE(NO_REUSE_GROUP);
+            out.writeByte(disabled ? 1 : 0);
+            out.writeByte(enchantable ? 1 : 0);
+        }
+    }
 
     @Override
     public void write(ByteBuf out) {
         out.writeByte(0x5F);
         out.writeIntLE(skills.size());
-        for (Entry skill : skills) {
-            out.writeIntLE(skill.passive() ? 1 : 0);
-            out.writeShortLE(skill.level());
-            out.writeShortLE(skill.subLevel());
-            out.writeIntLE(skill.id());
-            out.writeIntLE(NO_REUSE_GROUP);
-            out.writeByte(skill.disabled() ? 1 : 0);
-            out.writeByte(skill.enchantable() ? 1 : 0);
-        }
+        skills.forEach(skill -> skill.write(out));
         // The skill just learned.
         out.writeZero(4);
     }

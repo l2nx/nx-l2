@@ -7,4 +7,5 @@ package app.l2nx.highfive.shop.view;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import java.util.List;
 
-public record MallProductsShown(List<MallProduct> products) implements ViewEvent {}
+/** @param adena of the player */
+public record MallProductsShown(long adena, List<MallProduct> products) implements ViewEvent {}

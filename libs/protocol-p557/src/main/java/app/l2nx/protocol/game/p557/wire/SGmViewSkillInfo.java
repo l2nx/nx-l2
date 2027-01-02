@@ -18,13 +18,6 @@ public record SGmViewSkillInfo(String playerName, List<SSkillList.Entry> skills)
         out.writeByte(0x97);
         Wire.writeString(out, playerName);
         out.writeIntLE(skills.size());
-        for (SSkillList.Entry skill : skills) {
-            out.writeIntLE(skill.passive() ? 1 : 0);
-            out.writeShortLE(skill.level());
-            out.writeShortLE(skill.subLevel());
-            out.writeIntLE(skill.id());
-            out.writeByte(skill.disabled() ? 1 : 0);
-            out.writeByte(skill.enchantable() ? 1 : 0);
-        }
+        skills.forEach(skill -> skill.write(out));
     }
 }

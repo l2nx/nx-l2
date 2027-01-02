@@ -54,13 +54,7 @@ final class InventoryMappers implements P557Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
-                shared(
-                                InventoryInspected.class,
-                                event -> new SGmViewItemlist(
-                                        event.ownerName(),
-                                        event.limit(),
-                                        event.items().stream().map(items::item).toList()))
-                        .sizeHint(4_096),
+                shared(InventoryInspected.class, this::inspected).sizeHint(4_096),
                 shared(ChristmasSealShown.class, event -> new SShowXmasSeal(event.itemTemplateId())),
                 shared(InventoryChanged.class, this::changed),
                 shared(InventoryShown.class, this::shown),
@@ -83,6 +77,13 @@ final class InventoryMappers implements P557Table {
                                 .leftSeconds((int) event.left().toSeconds())
                                 .totalSeconds((int) event.total().toSeconds())
                                 .build()));
+    }
+
+    private List<SGmViewItemlist> inspected(InventoryInspected event) {
+        final List<Item> held = event.items().stream().map(items::item).toList();
+        return List.of(
+                new SGmViewItemlist.Header(event.ownerName(), event.limit(), held.size()),
+                new SGmViewItemlist.Page(new SItemlist.Page(held.size(), held)));
     }
 
     private SExAutoSoulshot autoShots(AutoShotsSwitched event) {

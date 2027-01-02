@@ -14,6 +14,7 @@ public record SBuyListSeed(long adena, int castleId, List<Product> products) imp
     public void write(ByteBuf out) {
         out.writeByte(0xE9);
         out.writeLongLE(adena);
+        out.writeZero(4);
         out.writeIntLE(castleId);
         out.writeShortLE(products.size());
         for (Product product : products) {

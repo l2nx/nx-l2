@@ -57,8 +57,9 @@ class InventoryPacketsTest {
         assertThat(hex(destroy)).isEqualTo("60" + "07000000" + "0200000000000000");
         assertThat(CDestroyItem.decode(written(destroy).skipBytes(1))).isEqualTo(destroy);
         final CUnequipItem unequip = new CUnequipItem(0x80);
-        assertThat(hex(unequip)).isEqualTo("16" + "80000000");
+        assertThat(hex(unequip)).isEqualTo("16" + "8000000000000000");
         assertThat(CUnequipItem.decode(written(unequip).skipBytes(1))).isEqualTo(unequip);
+        assertThat(CUnequipItem.decode(Unpooled.buffer().writeIntLE(0x80))).isEqualTo(unequip);
         final CExAutoSoulshot shots = new CExAutoSoulshot(1463, true, 1);
         assertThat(hex(shots)).isEqualTo("d00d00" + "b7050000" + "01000000" + "01000000");
         assertThat(CExAutoSoulshot.decode(written(shots).skipBytes(3))).isEqualTo(shots);
@@ -73,6 +74,22 @@ class InventoryPacketsTest {
         assertThat(hex(new SPetItemList(List.of(item)))).isEqualTo("b3" + "0100" + bytes);
         assertThat(hex(new SPetInventoryUpdate(List.of(new SInventoryUpdate.Change(ChangeType.REMOVED, item)))))
                 .isEqualTo("b4" + "0100" + "0300" + bytes);
+    }
+
+    /** No real client confirms these two: a header and a page, as the lists of the player's own items have them. */
+    @Test
+    void itemsOfAnother_shouldBeAHeaderAndAPage() {
+        final Item item = Item.builder().objectId(7).itemId(8).slot(2).count(1).build();
+        final SItemlist.Page page = new SItemlist.Page(1, List.of(item));
+        final String bytes = hex(new SExQuestItemList.Page(page)).substring(2 * (3 + 1 + 4 + 4));
+
+        assertThat(hex(new SGmViewItemlist.Header("A", 80, 1)))
+                .isEqualTo("9a" + "01" + "41000000" + "50000000" + "0000" + "01000000");
+        assertThat(hex(new SGmViewItemlist.Page(page))).isEqualTo("9a" + "02" + "01000000" + "01000000" + bytes);
+        assertThat(hex(new SGmViewWarehouseWithdrawList.Header("A", 70, 1)))
+                .isEqualTo("9b" + "01" + "41000000" + "4600000000000000" + "01000000");
+        assertThat(hex(new SGmViewWarehouseWithdrawList.Page(List.of(item))))
+                .isEqualTo("9b" + "02" + "01000000" + "01000000" + bytes + "07000000");
     }
 
     @Test

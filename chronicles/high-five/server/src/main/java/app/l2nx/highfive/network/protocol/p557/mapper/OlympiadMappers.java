@@ -6,6 +6,7 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
+import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadInfo;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.olympiad.view.HeroesShown;
@@ -106,16 +107,18 @@ final class OlympiadMappers implements P557Table {
     }
 
     private static SExHeroList heroes(HeroesShown event) {
-        return new SExHeroList(event.heroes().stream()
-                .map(hero -> SExHeroList.Hero.builder()
-                        .name(hero.name())
-                        .classId(hero.classId())
-                        .clanName(hero.clan())
-                        .clanCrestId(hero.clanCrest())
-                        .allyName(hero.alliance())
-                        .allyCrestId(hero.allianceCrest())
-                        .times(hero.times())
-                        .build())
-                .toList());
+        return new SExHeroList(
+                ServerConfig.SERVER_ID,
+                event.heroes().stream()
+                        .map(hero -> SExHeroList.Hero.builder()
+                                .name(hero.name())
+                                .classId(hero.classId())
+                                .clanName(hero.clan())
+                                .clanCrestId(hero.clanCrest())
+                                .allyName(hero.alliance())
+                                .allyCrestId(hero.allianceCrest())
+                                .times(hero.times())
+                                .build())
+                        .toList());
     }
 }

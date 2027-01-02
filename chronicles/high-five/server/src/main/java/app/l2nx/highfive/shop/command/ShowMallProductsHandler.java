@@ -22,8 +22,10 @@ class ShowMallProductsHandler implements ContextCommandHandler<Player, ShowMallP
 
     @Override
     public void handle(Player player, ShowMallProducts command) {
-        player.tell(new MallProductsShown(PrimeShopData.getInstance().getAllItems().stream()
-                .map(MallProduct::of)
-                .toList()));
+        player.tell(new MallProductsShown(
+                player.getAdena(),
+                PrimeShopData.getInstance().getAllItems().stream()
+                        .map(MallProduct::of)
+                        .toList()));
     }
 }

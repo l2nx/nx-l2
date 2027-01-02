@@ -7,6 +7,7 @@ package app.l2nx.protocol.game.p557.wire;
 import app.l2nx.protocol.codec.Bodies;
 import io.netty.buffer.ByteBuf;
 
+/** To a server of the Essence type the client sends the name of the clan instead. */
 public record CJoinAlliance(int targetId) implements WirePacket {
     public static final int OPCODE = 0x8C;
 

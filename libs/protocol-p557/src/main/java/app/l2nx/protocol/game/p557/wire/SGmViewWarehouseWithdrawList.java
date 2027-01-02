@@ -6,23 +6,40 @@ package app.l2nx.protocol.game.p557.wire;
 
 import app.l2nx.protocol.codec.Wire;
 import app.l2nx.protocol.game.p557.serverpackets.Item;
+import app.l2nx.protocol.game.p557.serverpackets.SItemlist;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 
-public record SGmViewWarehouseWithdrawList(String ownerName, long adena, List<Item> items) implements WirePacket {
-    public SGmViewWarehouseWithdrawList {
-        items = List.copyOf(items);
+/** The warehouse of another player as a game master sees it: a header and a page. No real client confirms it. */
+public sealed interface SGmViewWarehouseWithdrawList extends WirePacket {
+    int OPCODE = 0x9B;
+
+    record Header(String ownerName, long adena, int total) implements SGmViewWarehouseWithdrawList {
+        @Override
+        public void write(ByteBuf out) {
+            out.writeByte(OPCODE);
+            out.writeByte(SItemlist.HEADER);
+            Wire.writeString(out, ownerName);
+            out.writeLongLE(adena);
+            out.writeIntLE(total);
+        }
     }
 
-    @Override
-    public void write(ByteBuf out) {
-        out.writeByte(0x9B);
-        Wire.writeString(out, ownerName);
-        out.writeLongLE(adena);
-        out.writeShortLE(items.size());
-        for (Item item : items) {
-            ItemList.write(out, item);
-            out.writeIntLE(item.objectId());
+    record Page(List<Item> items) implements SGmViewWarehouseWithdrawList {
+        public Page {
+            items = List.copyOf(items);
+        }
+
+        @Override
+        public void write(ByteBuf out) {
+            out.writeByte(OPCODE);
+            out.writeByte(SItemlist.PAGE);
+            out.writeIntLE(items.size());
+            out.writeIntLE(items.size());
+            for (Item item : items) {
+                ItemList.write(out, item);
+                out.writeIntLE(item.objectId());
+            }
         }
     }
 }

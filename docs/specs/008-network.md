@@ -306,7 +306,9 @@ what the newer client can show and High Five does not have stays empty.
 - **One login port:** the 557 client speaks the login revision `c621` as High Five does (§9). Open: which layout of the
   character counts at the end of `ServerList` it reads; a wrong one costs a wrong number in that column.
 - **Game servers stay of the Live type,** as only its data tables hold High Five content. The client draws that only
-  with a data patch, a product of its own and never part of this repository.
+  with a data patch, a product of its own and never part of this repository. The type also decides how the client reads
+  and writes some packets (the clan window, the rooms of a party, the invitation to an alliance), so a layout of an
+  Essence server is not taken over unseen.
 - **Records its artifact lacks** live in `libs/protocol-p557`, in the form of the library, until a release has them
   ([nx-gs-adapter#93](https://github.com/l2nx/nx-gs-adapter/issues/93)). A module and not a package of the server, since
   the load bot plays the same records.
@@ -373,6 +375,7 @@ What has been decided for its features; where nothing is said, the commands and 
   which page was open is not asked.
 - **Private stores.** A buying store names the enchant and attributes wanted; a store does not keep them, so a plain
   item may be sold to it, as in High Five.
+- **Item mall.** A product has one mark here, so an event that sells best is shown as a bestseller.
 - **Crafting.** One piece is one deal. A customer pays the price it has seen or nothing; a recipe the player has lost or
   a price above the limit is refused and not punished, since an open window still shows both. The offering of items for
   a better chance is told as empty.

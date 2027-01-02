@@ -63,7 +63,7 @@ public class PetClick implements IActionClickHandler {
                 player.onActionRequest();
             } else {
                 if (isOwner) {
-                    player.tell(new SummonWindowShown(true));
+                    player.tell(new SummonWindowShown(target.getObjectId(), true));
 
                     // Notify to scripts
                     if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_SUMMON_TALK, target)) {

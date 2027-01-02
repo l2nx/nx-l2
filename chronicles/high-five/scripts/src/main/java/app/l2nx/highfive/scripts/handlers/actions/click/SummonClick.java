@@ -46,7 +46,7 @@ public class SummonClick implements IActionClickHandler {
         }
 
         if ((player == target.asSummon().getOwner()) && (player.getTarget() == target)) {
-            player.tell(new SummonWindowShown(target.isPet()));
+            player.tell(new SummonWindowShown(target.getObjectId(), target.isPet()));
             TalkPause.begin(player);
             player.getPort().emit(ActionCancelled.INSTANCE);
 

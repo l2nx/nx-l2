@@ -25,6 +25,7 @@ import app.l2nx.highfive.inventory.view.LinkedItemShown;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryChanged.Change;
 import app.l2nx.highfive.item.view.InventoryChanged.Kind;
+import app.l2nx.highfive.item.view.InventoryInspected;
 import app.l2nx.highfive.item.view.InventoryShown;
 import app.l2nx.highfive.item.view.InventoryTotals;
 import app.l2nx.highfive.item.view.ItemView;
@@ -41,6 +42,7 @@ import app.l2nx.protocol.game.p557.wire.SExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.SExQuestItemList;
 import app.l2nx.protocol.game.p557.wire.SExRpItemLink;
 import app.l2nx.protocol.game.p557.wire.SExUseSharedGroupItem;
+import app.l2nx.protocol.game.p557.wire.SGmViewItemlist;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -139,6 +141,14 @@ class InventoryMappersTest {
                         update(ChangeType.REMOVED, inTheBag(0)),
                         ADENA,
                         WEIGHT));
+    }
+
+    @Test
+    void inspectedBag_shouldBeAHeaderAndAPage() {
+        assertThat(packets(new InventoryInspected("Al", 80, List.of(sword()))))
+                .isEqualTo(List.of(
+                        new SGmViewItemlist.Header("Al", 80, 1),
+                        new SGmViewItemlist.Page(new SItemlist.Page(1, List.of(inTheBag(4))))));
     }
 
     @Test

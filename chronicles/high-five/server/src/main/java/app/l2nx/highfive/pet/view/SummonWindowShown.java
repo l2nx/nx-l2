@@ -7,4 +7,4 @@ package app.l2nx.highfive.pet.view;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 
 /** The owner clicked at its servitor or pet: the client opens the window of it. */
-public record SummonWindowShown(boolean pet) implements ViewEvent {}
+public record SummonWindowShown(int handle, boolean pet) implements ViewEvent {}

@@ -36,15 +36,18 @@ final class WarehouseMappers implements P557Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
-                shared(
-                                WarehouseInspected.class,
-                                event -> new SGmViewWarehouseWithdrawList(
-                                        event.ownerName(), event.adena(), items(event.items())))
-                        .sizeHint(LIST_SIZE_HINT),
+                shared(WarehouseInspected.class, this::inspected).sizeHint(LIST_SIZE_HINT),
                 shared(DepositShown.class, this::deposit).sizeHint(LIST_SIZE_HINT),
                 shared(WithdrawalShown.class, this::withdrawal).sizeHint(LIST_SIZE_HINT),
                 shared(FreightReceiversShown.class, WarehouseMappers::receivers),
                 shared(SendableFreightShown.class, this::sendable).sizeHint(LIST_SIZE_HINT));
+    }
+
+    private List<SGmViewWarehouseWithdrawList> inspected(WarehouseInspected event) {
+        return List.of(
+                new SGmViewWarehouseWithdrawList.Header(
+                        event.ownerName(), event.adena(), event.items().size()),
+                new SGmViewWarehouseWithdrawList.Page(items(event.items())));
     }
 
     private List<SWarehouseDepositList> deposit(DepositShown event) {

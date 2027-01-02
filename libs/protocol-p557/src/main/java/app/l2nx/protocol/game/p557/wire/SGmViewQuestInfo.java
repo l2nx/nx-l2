@@ -19,14 +19,12 @@ public record SGmViewQuestInfo(String playerName, List<Quest> quests) implements
     public void write(ByteBuf out) {
         out.writeByte(0x99);
         Wire.writeString(out, playerName);
-        if (quests.isEmpty()) {
-            out.writeZero(5);
-            return;
-        }
         out.writeShortLE(quests.size());
         for (Quest quest : quests) {
             out.writeIntLE(quest.id());
             out.writeIntLE(quest.step());
         }
+        // A list whose meaning is not known, empty.
+        out.writeZero(2);
     }
 }

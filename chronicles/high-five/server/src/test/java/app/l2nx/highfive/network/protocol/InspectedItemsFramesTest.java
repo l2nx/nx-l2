@@ -26,17 +26,28 @@ class InspectedItemsFramesTest {
     private static final InventoryInspected BAG = new InventoryInspected("Al", 80, List.of(ITEM));
     private static final WarehouseInspected WAREHOUSE = new WarehouseInspected("Al", 100, List.of(ITEM));
 
-    private static void assertFrames(String bag, String warehouse) {
-        final String bagHead = "9a" + NAME + "50000000" + "0100" + "0100";
+    private static void assertFrames(String bag, String bagHead, String warehouse, String warehouseHead) {
         assertThat(bag).startsWith(bagHead);
         final String item = bag.substring(bagHead.length());
         assertThat(item).isNotEmpty();
-        assertThat(warehouse).isEqualTo("9b" + NAME + "6400000000000000" + "0100" + item + "09000000");
+        assertThat(warehouse).isEqualTo(warehouseHead + item + "09000000");
     }
 
     @Test
-    void inspectedItems_shouldHaveTheSameFrameInBothClients() {
-        assertFrames(P267Frames.of(BAG), P267Frames.of(WAREHOUSE));
-        assertFrames(P557Frames.of(BAG), P557Frames.of(WAREHOUSE));
+    void inspectedItems_shouldBeOneFrame_inHighFive() {
+        assertFrames(
+                P267Frames.of(BAG),
+                "9a" + NAME + "50000000" + "0100" + "0100",
+                P267Frames.of(WAREHOUSE),
+                "9b" + NAME + "6400000000000000" + "0100");
+    }
+
+    @Test
+    void inspectedItems_shouldBeAHeaderAndAPage_in557() {
+        assertFrames(
+                P557Frames.of(BAG),
+                "9a01" + NAME + "50000000" + "0000" + "01000000" + "|" + "9a02" + "01000000" + "01000000",
+                P557Frames.of(WAREHOUSE),
+                "9b01" + NAME + "6400000000000000" + "01000000" + "|" + "9b02" + "01000000" + "01000000");
     }
 }

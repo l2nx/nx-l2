@@ -10,6 +10,7 @@ import app.l2nx.highfive.data.holders.PrimeShopProductHolder;
 import app.l2nx.highfive.data.xml.PrimeShopData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.shop.view.MallProduct;
 import app.l2nx.highfive.shop.view.MallProductShown;
 import org.springframework.stereotype.Component;
 
@@ -24,7 +25,7 @@ class ShowMallProductHandler implements ContextCommandHandler<Player, ShowMallPr
     public void handle(Player player, ShowMallProduct command) {
         final PrimeShopProductHolder product = PrimeShopData.getInstance().getProduct(command.productId());
         if (product != null) {
-            player.tell(MallProductShown.of(product));
+            player.tell(new MallProductShown(MallProduct.of(product), player.getAdena(), player.getGamePoints()));
         }
     }
 }

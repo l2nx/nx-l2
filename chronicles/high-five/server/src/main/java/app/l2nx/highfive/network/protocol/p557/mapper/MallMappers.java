@@ -14,11 +14,12 @@ import app.l2nx.highfive.shop.view.MallProductShown;
 import app.l2nx.highfive.shop.view.MallProductsShown;
 import app.l2nx.highfive.shop.view.MallPurchaseEnded;
 import app.l2nx.highfive.shop.view.RecentMallProductsShown;
-import app.l2nx.protocol.game.p557.wire.BrProduct;
+import app.l2nx.protocol.game.p557.wire.BrItem;
 import app.l2nx.protocol.game.p557.wire.SExBrBuyProductAck;
 import app.l2nx.protocol.game.p557.wire.SExBrNotifyGamePoint;
 import app.l2nx.protocol.game.p557.wire.SExBrProductInfoAck;
 import app.l2nx.protocol.game.p557.wire.SExBrProductListAck;
+import app.l2nx.protocol.game.p557.wire.SExBrProductListAck.Product;
 import app.l2nx.protocol.game.p557.wire.SExBrRecentProductAck;
 import app.l2nx.protocol.game.p557.wire.SExItemAuctionInfo;
 import java.util.List;
@@ -38,40 +39,57 @@ final class MallMappers implements P557Table {
                 shared(GamePointsShown.class, event -> new SExBrNotifyGamePoint(event.playerHandle(), event.points())),
                 shared(
                         MallProductsShown.class,
-                        event -> new SExBrProductListAck(event.products().stream()
-                                .map(product -> product(product, mark(product.category())))
-                                .toList())),
+                        event -> new SExBrProductListAck(
+                                event.adena(),
+                                event.products().stream()
+                                        .map(MallMappers::product)
+                                        .toList())),
                 shared(MallProductShown.class, MallMappers::details),
                 shared(MallPurchaseEnded.class, MallMappers::purchase),
                 shared(
                         RecentMallProductsShown.class,
                         event -> new SExBrRecentProductAck(event.products().stream()
-                                .map(product -> product(product, 0))
+                                .map(product -> new SExBrRecentProductAck.Product(
+                                        product.id(), product.category(), product.price()))
                                 .toList())),
                 shared(ItemAuctionShown.class, this::auction));
     }
 
-    private static BrProduct product(MallProduct product, int mark) {
-        return new BrProduct(product.id(), product.category(), product.price(), mark);
+    private static Product product(MallProduct product) {
+        return Product.builder()
+                .id(product.id())
+                .category(product.category())
+                .price(product.price())
+                .mark(mark(product.category()))
+                .item(item(product))
+                .build();
+    }
+
+    private static BrItem item(MallProduct product) {
+        return BrItem.builder()
+                .templateId(product.itemTemplateId())
+                .count(product.count())
+                .weight(product.weight())
+                .tradable(product.tradable())
+                .build();
     }
 
     private static int mark(int category) {
         return switch (category) {
-            case 6 -> 1;
-            case 7 -> 2;
-            case 8 -> 3;
-            default -> 0;
+            case 6 -> Product.EVENT;
+            // 8 is an event too, and this client has room for one mark.
+            case 7, 8 -> Product.BEST;
+            default -> Product.NO_MARK;
         };
     }
 
     private static SExBrProductInfoAck details(MallProductShown event) {
         return SExBrProductInfoAck.builder()
-                .id(event.id())
-                .price(event.price())
-                .itemTemplateId(event.itemTemplateId())
-                .count(event.count())
-                .weight(event.weight())
-                .tradable(event.tradable())
+                .id(event.product().id())
+                .price(event.product().price())
+                .item(item(event.product()))
+                .adena(event.adena())
+                .points(event.points())
                 .build();
     }
 

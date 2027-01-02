@@ -62,7 +62,7 @@ final class ShopMappers implements P557Table {
                         .map(item -> SBuyPreviewList.Row.builder()
                                 .itemId(item.itemId())
                                 .type2(item.type2())
-                                .bodyPart((int) item.bodyPart())
+                                .bodyPart(item.bodyPart())
                                 .price(event.price())
                                 .build())
                         .toList())

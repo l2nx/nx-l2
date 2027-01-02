@@ -19,6 +19,8 @@ public record SExOlympiadMatchResult(boolean tie, Team winners, Team losers) imp
         Wire.writeString(out, winners.members().getFirst().name());
         winners.write(out);
         losers.write(out);
+        // Who won each of three rounds, and what both sides get in addition: High Five has neither.
+        out.writeZero(3 + 2 * 4);
     }
 
     /** @param side 1 or 2 */
@@ -37,9 +39,10 @@ public record SExOlympiadMatchResult(boolean tie, Team winners, Team losers) imp
             Wire.writeString(out, clanName);
             out.writeIntLE(clanId);
             out.writeIntLE(classId);
-            out.writeIntLE(damage);
+            out.writeLongLE(damage);
             out.writeIntLE(points);
             out.writeIntLE(pointsWon);
+            out.writeZero(4);
         }
     }
 }

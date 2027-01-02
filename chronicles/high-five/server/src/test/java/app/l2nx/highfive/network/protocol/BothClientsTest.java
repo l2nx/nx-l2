@@ -29,6 +29,7 @@ import app.l2nx.highfive.communityboard.command.OpenBoard;
 import app.l2nx.highfive.communityboard.command.WriteOnBoard;
 import app.l2nx.highfive.communityboard.view.BoardShown;
 import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.duel.DuelAnswer;
 import app.l2nx.highfive.duel.command.AnswerDuelChallenge;
 import app.l2nx.highfive.duel.command.ChallengeToDuel;
@@ -308,6 +309,21 @@ class BothClientsTest {
                 .build();
     }
 
+    private static final String AL_OF_P557 =
+            "01000000" + text("Al") + text("") + "00000000 58000000 1027000000000000 14000000 fdffffff 00000000";
+
+    private static final String BO_OF_P557 =
+            "01000000" + text("Bo") + text("Cl") + "05000000 58000000 1027000000000000 14000000 fdffffff 00000000";
+    private static final String NO_ROUNDS = "00 00 00 00000000 00000000";
+    private static final String SERVER = "%08x".formatted(Integer.reverseBytes(ServerConfig.SERVER_ID));
+    private static final String HEROES_OF_P557 = "02000000" + text("Al") + "58000000" + text("Cl") + "05000000"
+            + text("Ally") + "06000000 02000000" + SERVER + "00" + text("Bo") + "59000000" + text("") + "00000000"
+            + text("")
+            + "00000000 01000000" + SERVER + "00";
+    /** At every hour of every day from 1980 to 2037, never out of stock, for everybody; then the item. */
+    private static final String SALE_OF_P557 = "00000000 7008cf12 f058ce7e 7f 00 00 17 3b ffffffff ffffffff 00 00 00"
+            + "00000000 00000000 00000000 00000000 01 39000000 05000000 09000000 01000000";
+
     private static final Instant NOW = Instant.ofEpochSecond(0x65000000);
     private static final SiegeClanView DEFENDER = SiegeClanView.builder()
             .clanId(7)
@@ -334,6 +350,18 @@ class BothClientsTest {
                 .now(NOW)
                 .date(date)
                 .choices(choices)
+                .build();
+    }
+
+    private static MallProduct product(int id, int category) {
+        return MallProduct.builder()
+                .id(id)
+                .category(category)
+                .price(100)
+                .itemTemplateId(57)
+                .count(5)
+                .weight(9)
+                .tradable(true)
                 .build();
     }
 
@@ -398,7 +426,7 @@ class BothClientsTest {
                                 .itemTemplateIds(List.of(68))
                                 .build(),
                         "f5 c0130000 e803000000000000 24c72d00 0100 44000000 0000 8000 0a00000000000000",
-                        "f5 c0130000 e803000000000000 24c72d00 0100 44000000 0000 8000 0a00000000000000"),
+                        "f5 c0130000 e803000000000000 24c72d00 0100 44000000 0000 8000000000000000 0a00000000000000"),
                 row(
                         "a sword tried on",
                         new TriedOnShown(Map.of(Inventory.PAPERDOLL_RHAND, 68)),
@@ -570,17 +598,20 @@ class BothClientsTest {
                         "a match of the Olympiad that the second won",
                         OlympiadMatchDecided.of(false, 2, List.of(fighter("Al", null)), List.of(fighter("Bo", "Cl"))),
                         "fe d400 01000000 00000000" + text("Bo") + "02000000" + BO + "01000000" + AL,
-                        "fe d800 01000000 00000000" + text("Bo") + "02000000" + BO + "01000000" + AL),
+                        "fe d800 01000000 00000000" + text("Bo") + "02000000" + BO_OF_P557 + "01000000" + AL_OF_P557
+                                + NO_ROUNDS),
                 row(
                         "a match of the Olympiad that the first won",
                         OlympiadMatchDecided.of(false, 1, List.of(fighter("Al", null)), List.of(fighter("Bo", "Cl"))),
                         "fe d400 01000000 00000000" + text("Al") + "01000000" + AL + "02000000" + BO,
-                        "fe d800 01000000 00000000" + text("Al") + "01000000" + AL + "02000000" + BO),
+                        "fe d800 01000000 00000000" + text("Al") + "01000000" + AL_OF_P557 + "02000000" + BO_OF_P557
+                                + NO_ROUNDS),
                 row(
                         "a match of the Olympiad without a winner",
                         OlympiadMatchDecided.of(true, 0, List.of(fighter("Al", null)), List.of(fighter("Bo", "Cl"))),
                         "fe d400 01000000 01000000" + text("Bo") + "01000000" + BO + "02000000" + AL,
-                        "fe d800 01000000 01000000" + text("Bo") + "01000000" + BO + "02000000" + AL),
+                        "fe d800 01000000 01000000" + text("Bo") + "01000000" + BO_OF_P557 + "02000000" + AL_OF_P557
+                                + NO_ROUNDS),
                 row(
                         "a participant of the Olympiad",
                         new OlympiadParticipantShown(1, 7, "Al", 88, 100, 200, 300, 400),
@@ -596,12 +627,12 @@ class BothClientsTest {
                                 new HeroView("Al", 88, "Cl", 5, "Ally", 6, 2),
                                 new HeroView("Bo", 89, null, 0, null, 0, 1))),
                         "fe 7900" + HEROES,
-                        "fe 7a00" + HEROES),
+                        "fe 7a00" + HEROES_OF_P557),
                 row(
                         "an observation begins",
                         new ObservationStarted(1, 2, -3),
                         "eb 01000000 02000000 fdffffff 00 c0 00",
-                        "eb 01000000 02000000 fdffffff 00 c0 00"),
+                        "eb 01000000 02000000 fdffffff 00000000 c0000000"),
                 row(
                         "an observation ends",
                         new ObservationEnded(1, 2, -3),
@@ -792,27 +823,27 @@ class BothClientsTest {
                         "fe d900" + " 07000000 005ed0b200000000 00000000"),
                 row(
                         "the products of the item mall",
-                        new MallProductsShown(List.of(
-                                new MallProduct(1, 2, 100),
-                                new MallProduct(2, 6, 100),
-                                new MallProduct(3, 7, 100),
-                                new MallProduct(4, 8, 100))),
+                        new MallProductsShown(
+                                1_000, List.of(product(1, 2), product(2, 6), product(3, 7), product(4, 8))),
                         "fe d600" + " 04000000 01000000 0200 64000000 00000000" + ON_SALE
                                 + "02000000 0600 64000000 01000000" + ON_SALE + "03000000 0700 64000000 02000000"
                                 + ON_SALE + "04000000 0800 64000000 03000000" + ON_SALE,
-                        "fe da00" + " 04000000 01000000 0200 64000000 00000000" + ON_SALE
-                                + "02000000 0600 64000000 01000000" + ON_SALE + "03000000 0700 64000000 02000000"
-                                + ON_SALE + "04000000 0800 64000000 03000000" + ON_SALE),
+                        "fe da00" + " e803000000000000 0000000000000000 00 04000000 01000000 02 00 64000000 00"
+                                + SALE_OF_P557
+                                + "02000000 06 00 64000000 01" + SALE_OF_P557 + "03000000 07 00 64000000 04"
+                                + SALE_OF_P557
+                                + "04000000 08 00 64000000 04" + SALE_OF_P557),
                 row(
                         "products bought before",
-                        new RecentMallProductsShown(List.of(new MallProduct(2, 6, 100))),
+                        new RecentMallProductsShown(List.of(product(2, 6))),
                         "fe dc00" + " 01000000 02000000 0600 64000000 00000000" + ON_SALE,
                         "fe e000" + " 01000000 02000000 0600 64000000 00000000" + ON_SALE),
                 row(
                         "a product of the item mall",
-                        new MallProductShown(1, 100, 57, 5, 9, true),
+                        new MallProductShown(product(1, 2), 1_000, 500),
                         "fe d700" + " 01000000 64000000 01000000 39000000 05000000 09000000 01000000",
-                        "fe db00" + " 01000000 64000000 01000000 39000000 05000000 09000000 01000000"),
+                        "fe db00" + " 01000000 64000000 01000000 39000000 05000000 09000000 01000000"
+                                + "e803000000000000 f401000000000000 0000000000000000"),
                 row(
                         "a purchase in the item mall: done",
                         new MallPurchaseEnded(MallPurchaseEnded.Result.BOUGHT),
@@ -979,17 +1010,17 @@ class BothClientsTest {
                         "the quests of another",
                         new QuestsInspected("Al", List.of(new QuestLogShown.Entry(101, 2, 0))),
                         "99" + text("Al") + "0100 65000000 02000000",
-                        "99" + text("Al") + "0100 65000000 02000000"),
+                        "99" + text("Al") + "0100 65000000 02000000 0000"),
                 row(
                         "no quest of another",
                         new QuestsInspected("Al", List.of()),
                         "99" + text("Al") + "00 0000 0000",
-                        "99" + text("Al") + "00 0000 0000"),
+                        "99" + text("Al") + "0000 0000"),
                 row(
                         "the skills of another",
                         new SkillsInspected("Al", List.of(new SkillsShown.ShownSkill(3, 9, false, true, true))),
                         "97" + text("Al") + "01000000 00000000 09000000 03000000 01 01",
-                        "97" + text("Al") + "01000000 00000000 09000000 03000000 01 01"),
+                        "97" + text("Al") + "01000000 00000000 09000000 03000000 ffffffff 01 01"),
                 row(
                         "the hennas of another",
                         new HennasInspected(HennasShown.builder()
@@ -1084,8 +1115,8 @@ class BothClientsTest {
                         new ChannelLeadersListed(List.of("A", "B")),
                         "fe a200 02000000" + text("A") + text("B"),
                         "fe a300 02000000" + text("A") + text("B")),
-                row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
-                row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
+                row("the window of a servitor", new SummonWindowShown(7, false), "b1 01000000", "b1 01000000 07000000"),
+                row("the window of a pet", new SummonWindowShown(7, true), "b1 02000000", "b1 02000000 07000000"),
                 row(
                         "the time of a servitor",
                         new ServitorTimeShown(1_200_000, 600_000),

@@ -13,8 +13,7 @@ public record SObserverStart(int x, int y, int z) implements WirePacket {
         out.writeIntLE(x);
         out.writeIntLE(y);
         out.writeIntLE(z);
-        out.writeByte(0);
-        out.writeByte(0xC0);
-        out.writeByte(0);
+        out.writeIntLE(0);
+        out.writeIntLE(0xC0);
     }
 }

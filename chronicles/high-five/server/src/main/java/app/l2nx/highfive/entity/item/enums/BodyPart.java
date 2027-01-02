@@ -146,7 +146,7 @@ public enum BodyPart {
     }
 
     /** @return the part of the body with this mask, as the client names it, or {@link #NONE} */
-    public static BodyPart fromMask(int mask) {
+    public static BodyPart fromMask(long mask) {
         for (BodyPart bodyPart : VALUES) {
             if (bodyPart.mask == mask) {
                 return bodyPart;

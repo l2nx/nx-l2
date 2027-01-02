@@ -69,7 +69,7 @@ final class CharacterMappers implements P557Table {
                 // TODO: the layout of this window of the client is not known (#28).
                 shared(CharacterInspected.class, _ -> null),
                 shared(OwnStateShown.class, CharacterMappers::ownState).sizeHint(1_024),
-                shared(SummonWindowShown.class, event -> new SPetStatusShow(event.pet())),
+                shared(SummonWindowShown.class, event -> new SPetStatusShow(event.handle(), event.pet())),
                 shared(ServitorTimeShown.class, event -> new SSetSummonRemainTime(event.whole(), event.remaining())),
                 shared(
                         DiceRolled.class,

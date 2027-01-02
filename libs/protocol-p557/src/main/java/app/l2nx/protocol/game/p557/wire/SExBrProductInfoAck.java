@@ -7,9 +7,9 @@ package app.l2nx.protocol.game.p557.wire;
 import io.netty.buffer.ByteBuf;
 import lombok.Builder;
 
+/** A product of the item mall, and what the player can pay with. No real client confirms it. */
 @Builder(toBuilder = true)
-public record SExBrProductInfoAck(int id, int price, int itemTemplateId, int count, int weight, boolean tradable)
-        implements WirePacket {
+public record SExBrProductInfoAck(int id, int price, BrItem item, long adena, long points) implements WirePacket {
     @Override
     public void write(ByteBuf out) {
         out.writeByte(0xFE);
@@ -17,9 +17,10 @@ public record SExBrProductInfoAck(int id, int price, int itemTemplateId, int cou
         out.writeIntLE(id);
         out.writeIntLE(price);
         out.writeIntLE(1);
-        out.writeIntLE(itemTemplateId);
-        out.writeIntLE(count);
-        out.writeIntLE(weight);
-        out.writeIntLE(tradable ? 1 : 0);
+        item.write(out);
+        out.writeLongLE(adena);
+        out.writeLongLE(points);
+        // Coins of heroes.
+        out.writeZero(8);
     }
 }

@@ -36,7 +36,7 @@ final class MallMappers implements P267Table {
         return List.of(
                 shared(GamePointsShown.class, ExBrGamePoint::new),
                 shared(MallProductsShown.class, ExBrProductList::new),
-                shared(MallProductShown.class, ExBrProductInfo::new),
+                shared(MallProductShown.class, event -> new ExBrProductInfo(event.product())),
                 shared(MallPurchaseEnded.class, ExBrBuyProduct::new),
                 shared(RecentMallProductsShown.class, ExBrRecentProductList::new),
                 shared(ItemAuctionShown.class, event -> new ExItemAuctionInfoPacket(event, items)));

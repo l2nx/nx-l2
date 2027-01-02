@@ -5,22 +5,32 @@
 package app.l2nx.protocol.game.p557.wire;
 
 import app.l2nx.protocol.codec.Wire;
-import app.l2nx.protocol.game.p557.serverpackets.Item;
+import app.l2nx.protocol.game.p557.serverpackets.SItemlist;
 import io.netty.buffer.ByteBuf;
-import java.util.List;
 
-public record SGmViewItemlist(String ownerName, int limit, List<Item> items) implements WirePacket {
-    public SGmViewItemlist {
-        items = List.copyOf(items);
+/** The bag of another player as a game master sees it: a header and a page, as the own one. No real client confirms it. */
+public sealed interface SGmViewItemlist extends WirePacket {
+    int OPCODE = 0x9A;
+
+    record Header(String ownerName, int limit, int total) implements SGmViewItemlist {
+        @Override
+        public void write(ByteBuf out) {
+            out.writeByte(OPCODE);
+            out.writeByte(SItemlist.HEADER);
+            Wire.writeString(out, ownerName);
+            out.writeIntLE(limit);
+            // Not known.
+            out.writeZero(2);
+            out.writeIntLE(total);
+        }
     }
 
-    @Override
-    public void write(ByteBuf out) {
-        out.writeByte(0x9A);
-        Wire.writeString(out, ownerName);
-        out.writeIntLE(limit);
-        out.writeShortLE(1);
-        out.writeShortLE(items.size());
-        items.forEach(item -> ItemList.write(out, item));
+    /** @param page of the item list, which has the same body */
+    record Page(SItemlist.Page page) implements SGmViewItemlist {
+        @Override
+        public void write(ByteBuf out) {
+            out.writeByte(OPCODE);
+            ItemList.writePage(out, page);
+        }
     }
 }

@@ -22,7 +22,7 @@ public record SBuyPreviewList(long adena, int listId, List<Row> rows) implements
      * @param bodyPart mask of the slots it takes
      */
     @Builder(toBuilder = true)
-    public record Row(int itemId, int type2, int bodyPart, long price) {}
+    public record Row(int itemId, int type2, long bodyPart, long price) {}
 
     @Override
     public void write(ByteBuf out) {
@@ -34,7 +34,7 @@ public record SBuyPreviewList(long adena, int listId, List<Row> rows) implements
         for (Row row : rows) {
             out.writeIntLE(row.itemId());
             out.writeShortLE(row.type2());
-            out.writeShortLE(row.bodyPart());
+            out.writeLongLE(row.bodyPart());
             out.writeLongLE(row.price());
         }
     }

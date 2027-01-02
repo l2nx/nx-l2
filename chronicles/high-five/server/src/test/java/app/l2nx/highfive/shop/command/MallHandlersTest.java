@@ -92,7 +92,9 @@ class MallHandlersTest {
 
         new ShowRecentMallProductsHandler().handle(player, ShowRecentMallProducts.INSTANCE);
 
-        verify(player).tell(new RecentMallProductsShown(List.of(new MallProduct(SWORD, 6, 100))));
+        verify(player)
+                .tell(new RecentMallProductsShown(List.of(
+                        MallProduct.builder().id(SWORD).category(6).price(100).build())));
     }
 
     @ParameterizedTest(name = "bought product {0}, online {1}, in time {2}")
