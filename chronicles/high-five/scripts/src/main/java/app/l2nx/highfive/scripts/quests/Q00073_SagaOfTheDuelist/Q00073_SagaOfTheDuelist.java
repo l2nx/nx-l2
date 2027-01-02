@@ -56,7 +56,7 @@ public final class Q00073_SagaOfTheDuelist implements Script {
             .crystal(7537)
             .halishaMark(7488)
             .amulets(List.of(7271, 7302, 7333, 7364, 7395, 7426))
-            .material(7546)
+            .material(TOP_QUALITY_MEAT)
             .spectre(27289)
             .archon(27222)
             .rival(27281)
@@ -70,7 +70,10 @@ public final class Q00073_SagaOfTheDuelist implements Script {
 
     @Override
     public void register(ScriptRegistration on) {
-        course.register(on, SAGA).talk(TUNATUN).atStep(BRING_AN_ICE_CRYSTAL).run(this::giveMeat);
+        course.register(on, SAGA, TOP_QUALITY_MEAT)
+                .talk(TUNATUN)
+                .atStep(BRING_AN_ICE_CRYSTAL)
+                .run(this::giveMeat);
     }
 
     private void giveMeat(QuestTalk talk) {

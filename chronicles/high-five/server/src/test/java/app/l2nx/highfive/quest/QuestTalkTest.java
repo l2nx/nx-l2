@@ -257,6 +257,15 @@ class QuestTalkTest {
     }
 
     @Test
+    void register_shouldFail_whenTheItemsAreNamedTwice() {
+        final Script twice = on -> new Quests().define(on, 1).items().items();
+
+        assertThatThrownBy(() -> new ScriptPlay(twice))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("are named twice");
+    }
+
+    @Test
     void register_shouldNameEveryRegistration_thatIsNotFinished() {
         assertThatThrownBy(() -> new ScriptPlay(new HalfWritten()))
                 .isInstanceOf(AssertionError.class)

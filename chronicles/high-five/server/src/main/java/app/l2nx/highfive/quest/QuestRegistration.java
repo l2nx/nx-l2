@@ -26,8 +26,11 @@ public final class QuestRegistration {
     private final Quests quests;
     private final Map<Integer, QuestTalks> talks = new HashMap<>();
 
-    /** The items that leave the player with the end of the quest. */
+    /** The items that leave the player with the end of the quest, all at once. */
     public QuestRegistration items(int... itemIds) {
+        if (quest.getRegisteredItemIds() != null) {
+            on.mistake("the items of the quest " + quest.getName() + " are named twice");
+        }
         for (int itemId : itemIds) {
             if (ItemData.getInstance().getTemplate(itemId) == null) {
                 on.mistake("no item " + itemId);

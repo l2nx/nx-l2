@@ -21,11 +21,13 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.item.Bag;
+import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.quests.Q00071_SagaOfEvasTemplar.Q00071_SagaOfEvasTemplar;
+import app.l2nx.highfive.scripts.quests.Q00073_SagaOfTheDuelist.Q00073_SagaOfTheDuelist;
 import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.spawn.Spawns;
@@ -52,6 +54,8 @@ class SagaCourseTest {
     private static final int RIVAL = 27279;
     private static final int ARCHON = 27220;
     private static final int MINION_OF_HALISHA = 21646;
+    private static final int LETTER = 7094;
+    private static final int CRYSTAL = 7535;
     private static final int MARK = 7486;
     private static final int FIFTH_AMULET = 7393;
     private static final int SIXTH_AMULET = 7424;
@@ -67,14 +71,7 @@ class SagaCourseTest {
     @BeforeEach
     void setUp() {
         world = mockStatic(World.class);
-        play = new ScriptPlay(new Q00071_SagaOfEvasTemplar(new SagaCourse(
-                new Quests(),
-                bag,
-                spawns,
-                mock(NpcAi.class),
-                mock(Casting.class),
-                mock(Speech.class),
-                ScriptPlay.timers())));
+        play = new ScriptPlay(new Q00071_SagaOfEvasTemplar(course()));
         when(spawns.spawn(anyInt(), any())).thenAnswer(call -> {
             final Attackable npc = play.npc(call.getArgument(0));
             spawned.put(call.getArgument(0), npc);
@@ -190,6 +187,37 @@ class SagaCourseTest {
         play.pass(Duration.ofSeconds(1));
 
         verify(spawns).despawn(archon);
+    }
+
+    /** The fish that the smith asks for is the player's own. */
+    @Test
+    void end_shouldTakeEveryItemOfTheQuest_butNotTheMaterial() {
+        assertThat(takenAtTheEnd(NAME))
+                .containsExactlyInAnyOrder(LETTER, CRYSTAL, MARK, 7269, 7300, 7331, 7362, FIFTH_AMULET, SIXTH_AMULET);
+    }
+
+    @Test
+    void end_shouldTakeTheMeatOfTheDuelist_whichTheQuestGives() {
+        WorldLoopExtension.runInPass(() -> ScriptPlay.register(new Q00073_SagaOfTheDuelist(course(), bag)));
+
+        assertThat(takenAtTheEnd("Q00073_SagaOfTheDuelist"))
+                .containsExactlyInAnyOrder(7096, 7537, 7488, 7271, 7302, 7333, 7364, 7395, 7426, 7546);
+    }
+
+    private static int[] takenAtTheEnd(String quest) {
+        return WorldLoopExtension.callInPass(
+                () -> ScriptManager.getInstance().getScript(quest).getRegisteredItemIds());
+    }
+
+    private SagaCourse course() {
+        return new SagaCourse(
+                new Quests(),
+                bag,
+                spawns,
+                mock(NpcAi.class),
+                mock(Casting.class),
+                mock(Speech.class),
+                ScriptPlay.timers());
     }
 
     private Attackable callTheArchon(Player player) {

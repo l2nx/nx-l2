@@ -51,6 +51,9 @@ import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -130,10 +133,13 @@ public class SagaCourse {
         private boolean won;
     }
 
-    /** @return for what one quest has besides */
-    public QuestRegistration register(ScriptRegistration on, Saga saga) {
+    /**
+     * @param gifts items that only this quest gives its player besides
+     * @return for what one quest has besides
+     */
+    public QuestRegistration register(ScriptRegistration on, Saga saga, int... gifts) {
         final Course course = new Course(on, saga, quests.define(on, saga.questId()));
-        course.register();
+        course.register(gifts);
         return course.quest;
     }
 
@@ -143,12 +149,13 @@ public class SagaCourse {
         private final Saga saga;
         private final QuestRegistration quest;
 
-        void register() {
-            quest.items(saga.letter(), saga.crystal(), saga.halishaMark());
-            saga.amulets().forEach(quest::items);
-            if (saga.material() != null) {
-                quest.items(saga.material());
-            }
+        void register(int... gifts) {
+            quest.items(Stream.of(
+                            IntStream.of(saga.letter(), saga.crystal(), saga.halishaMark()),
+                            saga.amulets().stream().mapToInt(Integer::intValue),
+                            IntStream.of(gifts))
+                    .flatMapToInt(Function.identity())
+                    .toArray());
 
             registerTheMaster();
             registerTheCrystal();
