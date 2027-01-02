@@ -96,7 +96,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -494,6 +493,7 @@ abstract class ScriptScenes extends HighFiveServerTest {
     class FirstStepsOfANewcomer {
         private static final Location IN_THE_SCHOOL = new Location(-90_700, 248_200, -3_560);
         private static final Location BESIDE_THE_HELPER = new Location(-90_980, 248_060, -3_560);
+        private static final Location BESIDE_THE_NEWCOMER = new Location(-90_980, 247_960, -3_560);
         private static final int HELPER = 30_019;
         private static final int GALLINT = 30_017;
         private static final int GREMLIN = 18_342;
@@ -579,12 +579,11 @@ abstract class ScriptScenes extends HighFiveServerTest {
         private static void beWounded(RecordedFight fight) {
             fight.act(() -> {
                 final Player novice = novice(fight);
-                final Monster gremlin = World.getNpcs(GREMLIN).stream()
-                        .map(Monster.class::cast)
-                        .min(Comparator.comparingDouble(novice::calculateDistance3D))
-                        .orElseThrow();
-                // So little that the next blow brings the lesson.
-                Health.setHp(novice, novice.getMaxHp() * 0.3);
+                // One of its own: those of the world may stand a minute's walk away, or lie slain by another scene.
+                final Monster gremlin = fight.monster("gremlin", GREMLIN, BESIDE_THE_NEWCOMER);
+                // The lesson comes at 30 %. The weakest blow of the Gremlin leads there, and the heaviest, 31 of 98,
+                // leaves the novice alive.
+                Health.setHp(novice, novice.getMaxHp() * 0.37);
                 novice.setTarget(gremlin);
                 gremlin.addDamageHate(novice, 0, 100);
                 gremlin.getAI().setIntentionAttack(novice);

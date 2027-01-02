@@ -462,9 +462,13 @@ public final class RecordedFight {
     }
 
     public Monster monster(String name, int template, int x) {
+        return monster(name, template, new Location(x, 1, 0));
+    }
+
+    public Monster monster(String name, int template, Location at) {
         final Monster monster = new Monster(NpcData.getInstance().getTemplate(template));
         Health.fillHpMp(monster);
-        return place(name, monster, x);
+        return place(name, monster, at, 0);
     }
 
     public <T extends Damageable> T place(String name, T creature, int x) {
