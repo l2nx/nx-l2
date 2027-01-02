@@ -54,6 +54,7 @@ import app.l2nx.highfive.raidboss.BossStatus;
 import app.l2nx.highfive.raidboss.GrandBossData;
 import app.l2nx.highfive.raidboss.GrandBossManager;
 import app.l2nx.highfive.raidboss.GrandBossSpawn;
+import app.l2nx.highfive.raidboss.GrandBosses;
 import app.l2nx.highfive.raidboss.RaidBossPointsManager;
 import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.raidboss.RaidBossSpawnManager;
@@ -305,7 +306,7 @@ abstract class RaidScenes extends HighFiveServerTest {
                     stored.getStatSet(id).set("respawn_time", 0);
                     stored.setStatus(id, alive);
                     final Location place = new Location(116_033, 17_447, 10_107);
-                    spawns().spawn(id, place).doDie(spawns().spawn(ARCHANGEL, place));
+                    context.getBean(GrandBosses.class).spawn(id, place).doDie(spawns().spawn(ARCHANGEL, place));
                 }
                 return ids;
             });

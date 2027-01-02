@@ -452,6 +452,11 @@ public final class Baium implements Script, BossFight {
     }
 
     private void died(Npc baium) {
+        // One that a game master has put up ends no fight.
+        if (baium != bosses.find(BAIUM)) {
+            return;
+        }
+
         scene().sound("BS01_D");
         final RaidBossSettings.Baium settings = GameSettings.RAID_BOSS.get().baium();
         final long spread = settings.respawnSpread().toMillis();

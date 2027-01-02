@@ -446,6 +446,16 @@ class BaiumTest {
     }
 
     @Test
+    void deathOfTheSecondOne_shouldNotEndTheFight() {
+        wake();
+
+        play.die(second());
+
+        assertThat(bosses.status).isEqualTo(BossStatus.IN_FIGHT);
+        assertThat(cubes).isEmpty();
+    }
+
+    @Test
     void bossWhoFights_shouldBecomeTheStatue_whenThereAreTwo() {
         final Attackable baium = wake();
         final Attackable second = second();
