@@ -14,6 +14,8 @@
 		<spawn type="1" npcId="36512" x="-51455" y="156203" z="-2057" heading="20777" />
 		<spawn type="1" npcId="36512" x="-51582" y="156032" z="-2057" heading="19828" />
 		<spawn type="1" npcId="36513" x="-51499" y="156231" z="-2057" heading="25955" />
+		<spawn type="2" npcId="36508" x="-18112" y="112080" z="-2744" heading="16384" />
+		<spawn type="2" npcId="36591" x="-17840" y="111184" z="-2568" heading="16384" />
 		<spawn type="3" npcId="36572" x="-17780" y="109260" z="-2499" heading="0" />
 		<spawn type="3" npcId="36573" x="-17860" y="109260" z="-2499" heading="0" />
 		<spawn type="3" npcId="36574" x="-17940" y="109260" z="-2499" heading="0" />
@@ -35,6 +37,8 @@
 		<spawn type="1" npcId="36518" x="16105" y="187164" z="-2927" heading="20777" />
 		<spawn type="1" npcId="36518" x="15978" y="186993" z="-2927" heading="19828" />
 		<spawn type="1" npcId="36519" x="16061" y="187192" z="-2927" heading="25955" />
+		<spawn type="2" npcId="36514" x="22072" y="157670" z="-2952" heading="49152" />
+		<spawn type="2" npcId="36592" x="21800" y="158566" z="-2768" heading="49152" />
 		<spawn type="3" npcId="36572" x="21740" y="160500" z="-2693" heading="0" />
 		<spawn type="3" npcId="36573" x="21820" y="160500" z="-2693" heading="0" />
 		<spawn type="3" npcId="36574" x="21900" y="160500" z="-2693" heading="0" />
@@ -57,6 +61,8 @@
 		<spawn type="1" npcId="36524" x="126185" y="124713" z="-2589" heading="20777" />
 		<spawn type="1" npcId="36524" x="126058" y="124542" z="-2589" heading="19828" />
 		<spawn type="1" npcId="36525" x="126141" y="124741" z="-2589" heading="25955" />
+		<spawn type="2" npcId="36520" x="113842" y="145097" z="-2824" heading="32768" />
+		<spawn type="2" npcId="36593" x="114738" y="145369" z="-2632" heading="32768" />
 		<spawn type="3" npcId="36572" x="116675" y="144760" z="-2566" heading="0" />
 		<spawn type="3" npcId="36573" x="116675" y="144840" z="-2566" heading="0" />
 		<spawn type="3" npcId="36574" x="116675" y="144920" z="-2566" heading="0" />
@@ -80,6 +86,8 @@
 		<spawn type="1" npcId="36530" x="72149" y="5394" z="-3048" heading="20777" />
 		<spawn type="1" npcId="36530" x="72022" y="5223" z="-3048" heading="19828" />
 		<spawn type="1" npcId="36531" x="72105" y="5422" z="-3048" heading="25955" />
+		<spawn type="2" npcId="36526" x="79918" y="37192" z="-2552" heading="32768" />
+		<spawn type="2" npcId="36594" x="80814" y="37464" z="-2368" heading="32768" />
 		<spawn type="3" npcId="36572" x="82750" y="36840" z="-2293" heading="0" />
 		<spawn type="3" npcId="36573" x="82750" y="36920" z="-2293" heading="0" />
 		<spawn type="3" npcId="36574" x="82750" y="37000" z="-2293" heading="0" />
@@ -103,6 +111,8 @@
 		<spawn type="1" npcId="36536" x="154020" y="56114" z="-3258" heading="20777" />
 		<spawn type="1" npcId="36536" x="153893" y="55943" z="-3258" heading="19828" />
 		<spawn type="1" npcId="36537" x="153976" y="56142" z="-3258" heading="25955" />
+		<spawn type="2" npcId="36532" x="147455" y="7588" z="-464" heading="16384" />
+		<spawn type="2" npcId="36595" x="147210" y="6400" z="-400" heading="16384" />
 		<spawn type="3" npcId="36572" x="147130" y="4330" z="-343" heading="0" />
 		<spawn type="3" npcId="36573" x="147210" y="4330" z="-343" heading="0" />
 		<spawn type="3" npcId="36574" x="147290" y="4330" z="-343" heading="0" />
@@ -124,6 +134,8 @@
 		<spawn type="1" npcId="36542" x="119653" y="205537" z="-3337" heading="20777" />
 		<spawn type="1" npcId="36542" x="119526" y="205366" z="-3337" heading="19828" />
 		<spawn type="1" npcId="36543" x="119609" y="205565" z="-3337" heading="25955" />
+		<spawn type="2" npcId="36538" x="116023" y="246449" z="-1048" heading="49152" />
+		<spawn type="2" npcId="36596" x="115751" y="247345" z="-856" heading="49152" />
 		<spawn type="3" npcId="36572" x="115730" y="249280" z="-789" heading="0" />
 		<spawn type="3" npcId="36573" x="115810" y="249280" z="-789" heading="0" />
 		<spawn type="3" npcId="36574" x="115890" y="249280" z="-789" heading="0" />
@@ -144,6 +156,8 @@
 		<spawn type="1" npcId="36548" x="160633" y="-71119" z="-2864" heading="20777" />
 		<spawn type="1" npcId="36548" x="160505" y="-71290" z="-2864" heading="19828" />
 		<spawn type="1" npcId="36549" x="160588" y="-71091" z="-2864" heading="25955" />
+		<spawn type="2" npcId="36544" x="147463" y="-45795" z="-2080" heading="16384" />
+		<spawn type="2" npcId="36597" x="145666" y="-48244" z="-2384" heading="32768" />
 		<spawn type="3" npcId="36572" x="147210" y="-48500" z="-2279" heading="0" />
 		<spawn type="3" npcId="36573" x="147290" y="-48500" z="-2279" heading="0" />
 		<spawn type="3" npcId="36574" x="147370" y="-48500" z="-2279" heading="0" />
@@ -262,6 +276,8 @@
 		<spawn type="1" npcId="36560" x="108406" y="-140749" z="-2961" heading="20777" />
 		<spawn type="1" npcId="36560" x="108279" y="-140920" z="-2961" heading="19828" />
 		<spawn type="1" npcId="36561" x="108362" y="-140721" z="-2961" heading="25955" />
+		<spawn type="2" npcId="36556" x="77554" y="-149860" z="-352" heading="16384" />
+		<spawn type="2" npcId="36599" x="75757" y="-152308" z="-648" heading="32768" />
 		<spawn type="3" npcId="36572" x="77310" y="-152560" z="-547" heading="0" />
 		<spawn type="3" npcId="36573" x="77390" y="-152560" z="-547" heading="0" />
 		<spawn type="3" npcId="36574" x="77470" y="-152560" z="-547" heading="0" />
