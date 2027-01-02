@@ -964,6 +964,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         @ValueSource(booleans = {true, false})
         void guest_shouldBringBackAScale_andTheNextOneFindHimAgain(boolean strikesTheWeed) {
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                letTheServerBringHim(fight);
                 fight.act(() -> {
                     beginAnew();
                     for (String name : List.of("hero", "next")) {
@@ -1079,6 +1080,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
         /** Until he goes for a weed, with half of his health. */
         private void receive(RecordedFight fight, boolean weedsAreFenced) {
+            letTheServerBringHim(fight);
             fight.act(() -> {
                 beginAnew();
                 final Player guest = fight.player("hero", PlayerClass.WARLORD, 82, 0);
@@ -1106,8 +1108,13 @@ abstract class ReflectionScenes extends HighFiveServerTest {
             fight.require("which is not beside him", () -> !seer().isInsideRadius2D(hunted(), 200));
         }
 
+        /** A minute after its start: later he would come into the middle of the scene. */
+        private static void letTheServerBringHim(RecordedFight fight) {
+            fight.play(Duration.ofMinutes(1));
+        }
+
         private void beginAnew() {
-            // The server may have brought him before, and he walks about by its clock.
+            // The one the server has brought walks about by its clock.
             World.getVisibleObjects().stream()
                     .filter(object -> (object instanceof Npc npc) && (npc.getId() == UGOROS))
                     .toList()

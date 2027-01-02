@@ -42,6 +42,7 @@ import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Attack;
 import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Life;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
@@ -118,6 +119,13 @@ public final class SeerUgoros implements Script {
     private final Quests quests;
 
     private final ScriptState<Reception> receptions = ScriptState.of(Reception.class, Reception::new);
+    private final ScriptState<Room> rooms = ScriptState.of(Room.class, Room::new);
+    private final Life world = Lives.begin();
+
+    private static final class Room {
+        /** The one who receives here, 0 while he is away. One that a game master has put up is never he. */
+        private int seer;
+    }
 
     /** From one appearance of the seer to his death. */
     private static final class Reception {
@@ -143,11 +151,12 @@ public final class SeerUgoros implements Script {
     }
 
     private void comeLater() {
-        timers.with(Lives.begin()).after(ABSENCE, this::come);
+        timers.with(world).after(ABSENCE, this::come);
     }
 
     private void come() {
         final Npc seer = spawns.spawn(SEER, HIS_PLACE);
+        rooms.of(world).seer = seer.getObjectId();
         speech.shout(
                 seer,
                 NpcStringId
@@ -184,12 +193,9 @@ public final class SeerUgoros implements Script {
         }
     }
 
-    /** @return the living one, {@code null} for none; a game master may have put up others elsewhere */
+    /** @return the living one, {@code null} for none */
     private Npc seerOfTheRoom() {
-        return spawns.findAll(SEER).stream()
-                .filter(seer -> !seer.isDead() && seer.isInsideRadius2D(HIS_PLACE, ROOM))
-                .findFirst()
-                .orElse(null);
+        return (World.findObject(rooms.of(world).seer) instanceof Npc seer) && !seer.isDead() ? seer : null;
     }
 
     private void receive(Npc seer, Player guest) {
@@ -322,12 +328,10 @@ public final class SeerUgoros implements Script {
         }
     }
 
-    /** @return the living seer, {@code null} when none is after this one */
+    /** @return the living seer, {@code null} when he is not after this one */
     private Npc whoGoesFor(Npc weed) {
-        return spawns.findAll(SEER).stream()
-                .filter(seer -> !seer.isDead() && (receptions.of(seer).weed == weed.getObjectId()))
-                .findFirst()
-                .orElse(null);
+        final Npc seer = seerOfTheRoom();
+        return (seer != null) && (receptions.of(seer).weed == weed.getObjectId()) ? seer : null;
     }
 
     private void died(Npc seer) {
@@ -336,10 +340,11 @@ public final class SeerUgoros implements Script {
             reception.thoughts.cancelAll();
         }
         speech.shout(seer, NpcStringId.AH_HOW_COULD_I_LOSE_OH_BLACK_ABYSS_RECEIVE_ME);
-        if (seerOfTheRoom() != null) {
-            // It was another one, whom a game master had put up.
+        final Room room = rooms.of(world);
+        if (room.seer != seer.getObjectId()) {
             return;
         }
+        room.seer = 0;
 
         final Npc batracos = spawns.spawn(BATRACOS, PLACE_OF_BATRACOS);
         final TimerScope farewell = timers.with(batracos);
