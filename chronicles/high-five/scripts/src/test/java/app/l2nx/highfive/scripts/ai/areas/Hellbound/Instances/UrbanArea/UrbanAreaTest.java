@@ -209,7 +209,7 @@ class UrbanAreaTest {
         void member_shouldNotOpenARun() {
             play.talk(member, KANAF);
 
-            verify(member).tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+            assertThat(play.pagesOf(member)).containsExactly("32346-leader.htm");
             assertThat(stage.templatesOfTheRuns()).isEmpty();
         }
 
@@ -342,7 +342,7 @@ class UrbanAreaTest {
 
         @ParameterizedTest(name = "in stone, and Amaskari dead: {0}")
         @ValueSource(booleans = {true, false})
-        void prisoner_shouldGoByItself_whenNobodyHasToFreeIt(boolean amaskariDead) {
+        void prisoner_shouldEscapeByItself_whenNobodyHasToFreeIt(boolean amaskariDead) {
             if (amaskariDead) {
                 killAmaskari();
             } else {
@@ -355,7 +355,10 @@ class UrbanAreaTest {
             verify(speech).say(prisoner, NpcStringId.NOW_I_CAN_ESCAPE_ON_MY_OWN);
             verifyNoMoreInteractions(speech);
             verify(hellbound, never()).addTrust(anyLong());
-            verify(casting, never()).end(any(), any());
+            play.pass(Duration.ofSeconds(3).minus(A_MOMENT));
+            verify(spawns, never()).despawn(any());
+            play.pass(A_MOMENT);
+            verify(spawns).despawn(prisoner);
         }
 
         /** Her place is where it stood: the prisoner has vanished long before. */

@@ -29,7 +29,6 @@ import app.l2nx.highfive.entity.actor.instance.QuestGuard;
 import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.party.Parties;
 import app.l2nx.highfive.reflection.EntryOutcome;
 import app.l2nx.highfive.reflection.EntryRule;
@@ -178,7 +177,7 @@ public final class UrbanArea implements Script {
                 player,
                 parties.partyOf(player),
                 ENTRANCE,
-                this::mayBegin,
+                _ -> mayBegin(talk),
                 EntryRule.fromLevel(LEAST_LEVEL),
                 EntryRule.near(NEAR_THE_LEADER));
         if (outcome == EntryOutcome.NEW) {
@@ -186,11 +185,12 @@ public final class UrbanArea implements Script {
         }
     }
 
-    private boolean mayBegin(Player player) {
+    private boolean mayBegin(Talk talk) {
+        final Player player = talk.player();
         if (player.isGM() || parties.leadsParty(player)) {
             return true;
         }
-        player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+        talk.open("32346-leader.htm");
         return false;
     }
 
@@ -215,17 +215,18 @@ public final class UrbanArea implements Script {
 
     private void free(Click click) {
         final Npc prisoner = click.npc();
+        final boolean needsHelp = isStone(prisoner) && !town.of(prisoner).isAmaskariDead;
+        prisoners.of(prisoner).stones.cancelAll();
+        casting.end(prisoner, STONE);
+        timers.with(prisoner).after(UNTIL_A_PRISONER_HAS_ESCAPED, () -> spawns.despawn(prisoner));
         speech.say(prisoner, NpcStringId.THANK_YOU_FOR_SAVING_ME);
-        if (!isStone(prisoner) || town.of(prisoner).isAmaskariDead) {
+        if (!needsHelp) {
             speech.say(prisoner, NpcStringId.NOW_I_CAN_ESCAPE_ON_MY_OWN);
             return;
         }
 
-        prisoners.of(prisoner).stones.cancelAll();
-        casting.end(prisoner, STONE);
         speech.say(prisoner, NpcStringId.GUARDS_ARE_COMING_RUN);
         hellbound.addTrust(TRUST_FOR_A_PRISONER);
-        timers.with(prisoner).after(UNTIL_A_PRISONER_HAS_ESCAPED, () -> spawns.despawn(prisoner));
         mayCallAmaskari(prisoner, THE_WHOLE_TOWN);
     }
 
