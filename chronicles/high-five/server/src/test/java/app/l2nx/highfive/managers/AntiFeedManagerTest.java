@@ -141,17 +141,17 @@ class AntiFeedManagerTest {
         @Test
         void onDisconnect_shouldFreeAllPlaces_butTheOneOfTheOlympiad() {
             WorldLoopExtension.runInPass(() -> {
-                List.of(AntiFeedManager.GAME_ID, AntiFeedManager.L2EVENT_ID, AntiFeedManager.OLYMPIAD_ID)
+                List.of(AntiFeedManager.GAME_ID, AntiFeedManager.TVT_ID, AntiFeedManager.OLYMPIAD_ID)
                         .forEach(manager::registerEvent);
                 manager.tryAddClient(AntiFeedManager.GAME_ID, client, 1);
-                add(AntiFeedManager.L2EVENT_ID, 1, 1);
+                add(AntiFeedManager.TVT_ID, 1, 1);
                 add(AntiFeedManager.OLYMPIAD_ID, 1, 1);
 
                 manager.onDisconnect(client, player(1, client));
 
                 assertThat(manager.tryAddClient(AntiFeedManager.GAME_ID, clientAt(IP), 1))
                         .isTrue();
-                assertThat(add(AntiFeedManager.L2EVENT_ID, 2, 1)).isTrue();
+                assertThat(add(AntiFeedManager.TVT_ID, 2, 1)).isTrue();
                 assertThat(add(AntiFeedManager.OLYMPIAD_ID, 2, 1)).isFalse();
             });
         }

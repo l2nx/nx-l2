@@ -67,6 +67,7 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.minigame.view.MatchPhase;
 import app.l2nx.highfive.minigame.view.MatchScoresShown;
 import app.l2nx.highfive.minigame.view.MatchScoresShown.Score;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.reflection.Reflections;
@@ -460,9 +461,9 @@ public class ArenaEventsTest {
         void participate_shouldTakeAPlaceOfTheAddress(boolean left) {
             begin();
             final InOrder order = inOrder(addresses);
-            order.verify(addresses).registerEvent(AntiFeedManager.L2EVENT_ID);
-            order.verify(addresses).clear(AntiFeedManager.L2EVENT_ID);
-            when(addresses.tryAddPlayer(AntiFeedManager.L2EVENT_ID, player, 1)).thenReturn(left);
+            order.verify(addresses).registerEvent(MANAGER);
+            order.verify(addresses).clear(MANAGER);
+            when(addresses.tryAddPlayer(MANAGER, player, 1)).thenReturn(left);
 
             coliseum.signUp(player, MANAGER);
 
@@ -482,7 +483,34 @@ public class ArenaEventsTest {
             coliseum.signUp(player, MANAGER);
             coliseum.play.click(player, manager, "CancelParticipation");
 
-            verify(addresses).removePlayer(AntiFeedManager.L2EVENT_ID, player);
+            verify(addresses).removePlayer(MANAGER, player);
+        }
+
+        /** As many players as are allowed in each of them, whenever it has begun. */
+        @Test
+        void eachGame_shouldCountThePlayersOfAnAddressForItself() {
+            final int other = MANAGER + 1;
+            open(ALONE, ALONE.toBuilder().manager(other).build());
+            final AntiFeedManager real = new AntiFeedManager() {};
+            coliseum.bind(mockStatic(AntiFeedManager.class))
+                    .when(AntiFeedManager::getInstance)
+                    .thenReturn(real);
+            coliseum.bind(perAddress);
+            final GameClient client = mock(GameClient.class);
+            when(client.getIp()).thenReturn("10.0.0.1");
+            final Player first = coliseum.player("First");
+            final Player second = coliseum.player("Second");
+            when(first.getClient()).thenReturn(client);
+            when(second.getClient()).thenReturn(client);
+
+            coliseum.begin(0);
+            coliseum.signUp(first, MANAGER);
+            coliseum.begin(1);
+            coliseum.signUp(second, MANAGER);
+            coliseum.signUp(second, other);
+
+            assertThat(coliseum.play.pagesOf(second))
+                    .containsExactly("registration-ip.html", "registration-success.html");
         }
     }
 

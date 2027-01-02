@@ -138,8 +138,8 @@ public class ArenaEvents implements PlayerLifecycle {
         @Override
         public void begin() {
             if (mostFromOneAddress() > 0) {
-                AntiFeedManager.getInstance().registerEvent(AntiFeedManager.L2EVENT_ID);
-                AntiFeedManager.getInstance().clear(AntiFeedManager.L2EVENT_ID);
+                AntiFeedManager.getInstance().registerEvent(rules.manager());
+                AntiFeedManager.getInstance().clear(rules.manager());
             }
             match = new ArenaMatch(
                     rules, casting, game, death, movements, reflections, spawns, speech, timers, () -> match = null);
@@ -174,9 +174,10 @@ public class ArenaEvents implements PlayerLifecycle {
             }
         }
 
-        private static boolean takesAPlaceOfTheAddress(Player player) {
+        /** Each game counts for itself, by the number of its manager. */
+        private boolean takesAPlaceOfTheAddress(Player player) {
             final int most = mostFromOneAddress();
-            return (most == 0) || AntiFeedManager.getInstance().tryAddPlayer(AntiFeedManager.L2EVENT_ID, player, most);
+            return (most == 0) || AntiFeedManager.getInstance().tryAddPlayer(rules.manager(), player, most);
         }
 
         /** The page stays open in the client, also for a player who has signed up for another event since. */
@@ -186,7 +187,7 @@ public class ArenaEvents implements PlayerLifecycle {
                 return;
             }
             if (mostFromOneAddress() > 0) {
-                AntiFeedManager.getInstance().removePlayer(AntiFeedManager.L2EVENT_ID, player);
+                AntiFeedManager.getInstance().removePlayer(rules.manager(), player);
             }
             match.strikeOffTheList(player);
             click.open("registration-canceled.html");

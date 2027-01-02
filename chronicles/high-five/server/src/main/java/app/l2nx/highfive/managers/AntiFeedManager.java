@@ -45,7 +45,6 @@ public class AntiFeedManager {
     public static final int GAME_ID = 0;
     public static final int OLYMPIAD_ID = 1;
     public static final int TVT_ID = 2;
-    public static final int L2EVENT_ID = 3;
     public static final int OFFLINE_PLAY = 4;
 
     // The latest death last.
