@@ -32,12 +32,14 @@ import app.l2nx.highfive.network.LoginWarmUp;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.period.ServerPeriods;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.raidboss.RaidBossPointsManager;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.script.ServerValues;
 import app.l2nx.highfive.session.SessionKey;
+import app.l2nx.highfive.world.spawn.Spawns;
 import com.zaxxer.hikari.HikariDataSource;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.netty.util.ResourceLeakDetector;
@@ -156,6 +158,14 @@ abstract class HighFiveServerTest extends BootSmokeTest {
 
     void talk(String script, Npc npc, Player player) {
         context.getBean(Scripts.class).talk(script, player, npc);
+    }
+
+    Quests quests() {
+        return context.getBean(Quests.class);
+    }
+
+    Spawns spawns() {
+        return context.getBean(Spawns.class);
     }
 
     static Player hero(RecordedFight fight) {
