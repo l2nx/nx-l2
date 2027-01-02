@@ -43,10 +43,8 @@ import app.l2nx.highfive.login.command.AuthenticationResult;
 import app.l2nx.highfive.login.command.CommandApplied;
 import app.l2nx.highfive.login.command.KickAccount;
 import app.l2nx.highfive.login.command.LinkLost;
-import app.l2nx.highfive.login.command.PasswordChangeResult;
 import app.l2nx.highfive.login.command.RegistrationResult;
 import app.l2nx.highfive.login.command.ReportCharacters;
-import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.logging.RateLimitedLog;
@@ -304,19 +302,6 @@ public class LoginServerLink implements LoginPort, DisposableBean {
                 yield GameServerMessage.newBuilder().setSetBannedUntil(ban).build();
             }
         };
-    }
-
-    @Override
-    public boolean changePassword(
-            UUID requestId, UUID accountId, String characterName, String oldPassword, String newPassword) {
-        return request(GameServerMessage.newBuilder()
-                .setChangePassword(GsLinkProto.ChangePassword.newBuilder()
-                        .setRequestId(requestId.toString())
-                        .setAccountId(accountId.toString())
-                        .setCharacterName(characterName)
-                        .setOldPassword(oldPassword)
-                        .setNewPassword(newPassword))
-                .build());
     }
 
     @Override
@@ -600,22 +585,6 @@ public class LoginServerLink implements LoginPort, DisposableBean {
                     commands.getObject()
                             .submit(new ReportCharacters(UUID.fromString(
                                     message.getReportCharacters().getAccountId())));
-                case PASSWORD_CHANGE_RESULT -> {
-                    final GsLinkProto.PasswordChangeResult result = message.getPasswordChangeResult();
-                    commands.getObject()
-                            .submit(PasswordChangeResult.builder()
-                                    .requestId(UUID.fromString(result.getRequestId()))
-                                    .answer(
-                                            switch (result.getOutcome()) {
-                                                case PASSWORD_CHANGE_OUTCOME_CHANGED -> ServerText.PASSWORD_CHANGED;
-                                                case PASSWORD_CHANGE_OUTCOME_INVALID -> ServerText.PASSWORD_INVALID;
-                                                case PASSWORD_CHANGE_OUTCOME_WRONG_CURRENT_PASSWORD ->
-                                                    ServerText.WRONG_CURRENT_PASSWORD;
-                                                case PASSWORD_CHANGE_OUTCOME_FAILED, UNRECOGNIZED ->
-                                                    ServerText.PASSWORD_NOT_CHANGED;
-                                            })
-                                    .build());
-                }
                 case COMMAND_APPLIED ->
                     commands.getObject()
                             .submit(new CommandApplied(

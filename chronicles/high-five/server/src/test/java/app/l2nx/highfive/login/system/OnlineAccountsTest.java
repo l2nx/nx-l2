@@ -23,31 +23,6 @@ class OnlineAccountsTest {
     private final GameClient client = mock(GameClient.class);
 
     @Nested
-    class PasswordChanges {
-        @Test
-        void takePasswordChange_shouldTakeTheRequestOnce() {
-            final UUID requestId = accounts.awaitPasswordChange(client);
-
-            assertThat(accounts.takePasswordChange(requestId, client)).isTrue();
-            assertThat(accounts.takePasswordChange(requestId, client)).isFalse();
-        }
-
-        @Test
-        void takePasswordChange_shouldKeepTheRequest_whenAnotherClientAsks() {
-            final UUID requestId = accounts.awaitPasswordChange(client);
-
-            assertThat(accounts.takePasswordChange(requestId, mock(GameClient.class)))
-                    .isFalse();
-            assertThat(accounts.pendingPasswordChanges()).containsExactly(requestId);
-        }
-
-        @Test
-        void awaitPasswordChange_shouldGiveEachRequestItsOwnId() {
-            assertThat(accounts.awaitPasswordChange(client)).isNotEqualTo(accounts.awaitPasswordChange(client));
-        }
-    }
-
-    @Nested
     class Reserve {
         @Test
         void reserve_shouldRefuseASecondSession_whenTheLoginIsHeld() {

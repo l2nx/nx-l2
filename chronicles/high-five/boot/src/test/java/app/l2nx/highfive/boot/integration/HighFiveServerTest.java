@@ -446,12 +446,6 @@ abstract class HighFiveServerTest extends BootSmokeTest {
                 public void commandApplied(UUID commandId) {}
 
                 @Override
-                public boolean changePassword(
-                        UUID requestId, UUID accountId, String characterName, String oldPassword, String newPassword) {
-                    return false;
-                }
-
-                @Override
                 public void reportCharacters(UUID accountId, int count, List<Instant> deleteTimes) {}
 
                 @Override

@@ -45,7 +45,6 @@ public class OnlineAccounts {
     private final Map<String, GameClient> logins = new ConcurrentHashMap<>();
     private final Map<UUID, GameClient> accounts = new ConcurrentHashMap<>();
     private final Map<UUID, PendingAuthentication> pending = new ConcurrentHashMap<>();
-    private final Map<UUID, GameClient> passwordChanges = new ConcurrentHashMap<>();
 
     public boolean reserve(String login, GameClient client) {
         return logins.putIfAbsent(login, client) == null;
@@ -83,28 +82,13 @@ public class OnlineAccounts {
         return List.copyOf(pending.keySet());
     }
 
-    public UUID awaitPasswordChange(GameClient client) {
-        final UUID requestId = EntityIds.next();
-        passwordChanges.put(requestId, client);
-        return requestId;
-    }
-
-    public boolean takePasswordChange(UUID requestId, GameClient client) {
-        return passwordChanges.remove(requestId, client);
-    }
-
-    public List<UUID> pendingPasswordChanges() {
-        return List.copyOf(passwordChanges.keySet());
-    }
-
     public void cancelRequests(GameClient client) {
         pending.values().removeIf(waiting -> waiting.client() == client);
-        passwordChanges.values().removeIf(waiting -> waiting == client);
     }
 
     public GameClient requester(UUID requestId) {
         final PendingAuthentication waiting = pending.get(requestId);
-        return (waiting != null) ? waiting.client() : passwordChanges.get(requestId);
+        return (waiting != null) ? waiting.client() : null;
     }
 
     public void enter(UUID accountId, GameClient client) {

@@ -31,10 +31,8 @@ import app.l2nx.highfive.login.command.AuthenticationResult;
 import app.l2nx.highfive.login.command.CommandApplied;
 import app.l2nx.highfive.login.command.KickAccount;
 import app.l2nx.highfive.login.command.LinkLost;
-import app.l2nx.highfive.login.command.PasswordChangeResult;
 import app.l2nx.highfive.login.command.RegistrationResult;
 import app.l2nx.highfive.login.command.ReportCharacters;
-import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.logging.RecordedLogs;
@@ -293,19 +291,11 @@ class LoginServerLinkTest {
             connection
                     .responses()
                     .send(LoginServerMessage.newBuilder()
-                            .setPasswordChangeResult(GsLinkProto.PasswordChangeResult.newBuilder()
-                                    .setCharacterName("Hero")
-                                    .setOutcome(GsLinkProto.PasswordChangeOutcome.PASSWORD_CHANGE_OUTCOME_CHANGED)
-                                    .setRequestId(SECOND.toString()))
-                            .build());
-            connection
-                    .responses()
-                    .send(LoginServerMessage.newBuilder()
                             .setCommandApplied(GsLinkProto.CommandApplied.newBuilder()
                                     .setCommandId(PERMANENT_BAN.commandId().toString()))
                             .build());
 
-            awaitCommands(7);
+            awaitCommands(6);
             assertThat(commands).contains(new KickAccount(FIRST));
             assertThat(commands)
                     .filteredOn(command -> !(command instanceof KickAccount))
@@ -325,10 +315,6 @@ class LoginServerLinkTest {
                                     .accepted(false)
                                     .build(),
                             new ReportCharacters(SECOND),
-                            PasswordChangeResult.builder()
-                                    .requestId(SECOND)
-                                    .answer(ServerText.PASSWORD_CHANGED)
-                                    .build(),
                             new CommandApplied(PERMANENT_BAN.commandId()));
         }
 
@@ -385,8 +371,6 @@ class LoginServerLinkTest {
             "AUTHENTICATION_RESULT, requestId, ''",
             "AUTHENTICATION_RESULT, requestId, not-a-uuid",
             "AUTHENTICATION_RESULT, accountId, not-a-uuid",
-            "PASSWORD_CHANGE_RESULT, requestId, ''",
-            "PASSWORD_CHANGE_RESULT, requestId, not-a-uuid",
             "KICK_ACCOUNT, accountId, ''",
             "KICK_ACCOUNT, accountId, not-a-uuid",
             "REPORT_CHARACTERS, accountId, not-a-uuid",
@@ -430,13 +414,6 @@ class LoginServerLinkTest {
                                     .setAccountId(accountId)
                                     .setRequestId(requestId))
                             .build();
-                case PASSWORD_CHANGE_RESULT ->
-                    LoginServerMessage.newBuilder()
-                            .setPasswordChangeResult(GsLinkProto.PasswordChangeResult.newBuilder()
-                                    .setCharacterName("Hero")
-                                    .setOutcome(GsLinkProto.PasswordChangeOutcome.PASSWORD_CHANGE_OUTCOME_CHANGED)
-                                    .setRequestId(requestId))
-                            .build();
                 case KICK_ACCOUNT ->
                     LoginServerMessage.newBuilder()
                             .setKickAccount(GsLinkProto.KickAccount.newBuilder().setAccountId(accountId))
@@ -461,8 +438,6 @@ class LoginServerLinkTest {
         @Test
         void authenticate_shouldReportTheLinkDown_whenNoStreamIsOpen() {
             assertThat(link.authenticate(REQUEST, "player", KEY)).isFalse();
-            assertThat(link.changePassword(REQUEST, FIRST, "Hero", "old", "new"))
-                    .isFalse();
         }
 
         @Test
@@ -507,15 +482,13 @@ class LoginServerLinkTest {
             link.publishListing(Map.of(ListingAttribute.MAX_PLAYERS, 250));
             link.sendCommand(PERMANENT_BAN);
             link.commandApplied(PERMANENT_BAN.commandId());
-            assertThat(link.changePassword(REQUEST, FIRST, "Hero", "old", "new"))
-                    .isTrue();
         });
         connectReleased.countDown();
         starting.join(TimeUnit.SECONDS.toMillis(5));
 
         final FakeLoginServer.Connection connection = loginServer.nextConnection();
         final List<GameServerMessage.MessageCase> received = new ArrayList<>();
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < 6; i++) {
             received.add(connection.received().next().getMessageCase());
         }
         assertThat(received)
@@ -525,8 +498,7 @@ class LoginServerLinkTest {
                         GameServerMessage.MessageCase.ACCOUNT_LEFT,
                         GameServerMessage.MessageCase.CHARACTER_REPORT,
                         GameServerMessage.MessageCase.PUBLISH_LISTING,
-                        GameServerMessage.MessageCase.CHANGE_ACCESS_LEVEL,
-                        GameServerMessage.MessageCase.CHANGE_PASSWORD);
+                        GameServerMessage.MessageCase.CHANGE_ACCESS_LEVEL);
     }
 
     /** Register has the accounts and the listing of its moment, so nothing piles up however long the link is down. */

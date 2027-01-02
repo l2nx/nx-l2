@@ -12,7 +12,6 @@ import static org.mockito.Mockito.verify;
 
 import app.l2nx.engine.core.session.command.CommandDispatcher;
 import app.l2nx.highfive.login.system.OnlineAccounts;
-import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.session.SessionKey;
 import java.util.UUID;
@@ -51,19 +50,6 @@ class LinkLostHandlerTest {
                     .submit(AuthenticationResult.builder()
                             .requestId(bob)
                             .accepted(false)
-                            .build());
-        }
-
-        @Test
-        void handle_shouldFailEveryPendingPasswordChangeByItsRequest() {
-            final UUID requestId = accounts.awaitPasswordChange(mock(GameClient.class));
-
-            handler.handle(new LinkLost());
-
-            verify(commands)
-                    .submit(PasswordChangeResult.builder()
-                            .requestId(requestId)
-                            .answer(ServerText.PASSWORD_NOT_CHANGED)
                             .build());
         }
 

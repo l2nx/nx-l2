@@ -55,13 +55,6 @@ public final class FakeLoginPort implements LoginPort {
     }
 
     @Override
-    public boolean changePassword(
-            UUID requestId, UUID accountId, String characterName, String oldPassword, String newPassword) {
-        calls.add(Call.of("changePassword", requestId, accountId, characterName, oldPassword, newPassword));
-        return linkUp;
-    }
-
-    @Override
     public void reportCharacters(UUID accountId, int count, List<Instant> deleteTimes) {
         calls.add(Call.of("reportCharacters", accountId, count, deleteTimes));
     }

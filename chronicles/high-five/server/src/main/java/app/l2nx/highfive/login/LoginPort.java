@@ -52,10 +52,6 @@ public interface LoginPort {
 
     void commandApplied(UUID commandId);
 
-    /** The answer arrives as a {@code PasswordChangeResult}. */
-    boolean changePassword(
-            UUID requestId, UUID accountId, String characterName, String oldPassword, String newPassword);
-
     /** @param deleteTimes one per character marked for deletion, so its size is not {@code count} */
     void reportCharacters(UUID accountId, int count, List<Instant> deleteTimes);
 

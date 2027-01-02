@@ -77,13 +77,6 @@ class GameSessionDirectoryTest {
         }
 
         @Test
-        void find_shouldReturnTheSessionWaitingForAPasswordChange() {
-            final UUID requestId = accounts.awaitPasswordChange(client);
-
-            assertThat(directory.find(new SessionAddress.Request(requestId))).containsSame(session);
-        }
-
-        @Test
         void find_shouldReturnNothing_whenTheSessionClosed() {
             final UUID requestId = accounts.awaitAuthentication("alice", client, KEY);
 

@@ -22,7 +22,6 @@ import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.login.command.AuthenticationResult;
 import app.l2nx.highfive.login.command.KickAccount;
 import app.l2nx.highfive.login.command.LinkLost;
-import app.l2nx.highfive.login.command.PasswordChangeResult;
 import app.l2nx.highfive.login.command.RegistrationResult;
 import app.l2nx.highfive.login.command.ReportCharacters;
 import app.l2nx.highfive.network.protocol.OpcodeTable.Route;
@@ -60,7 +59,6 @@ class P267AdapterCompletenessTest {
                 .contains(
                         Authenticate.class,
                         AuthenticationResult.class,
-                        PasswordChangeResult.class,
                         KickAccount.class,
                         RegistrationResult.class,
                         ReportCharacters.class,

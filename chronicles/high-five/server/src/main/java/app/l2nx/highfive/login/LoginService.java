@@ -215,16 +215,6 @@ public class LoginService {
         port.sendCommand(command);
     }
 
-    public boolean changePassword(GameClient client, String characterName, String oldPassword, String newPassword) {
-        // Awaited before the request goes out: the answer may arrive before the port call returns.
-        final UUID requestId = accounts.awaitPasswordChange(client);
-        if (!port.changePassword(requestId, client.getAccountId(), characterName, oldPassword, newPassword)) {
-            accounts.takePasswordChange(requestId, client);
-            return false;
-        }
-        return true;
-    }
-
     public Map<ListingAttribute, Integer> listing() {
         return listing.full();
     }

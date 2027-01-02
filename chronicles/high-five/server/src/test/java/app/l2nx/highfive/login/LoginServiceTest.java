@@ -84,34 +84,6 @@ class LoginServiceTest {
     }
 
     @Nested
-    class ChangePassword {
-        private final UUID accountId = UUID.randomUUID();
-
-        @Test
-        void changePassword_shouldAwaitTheAnswer_whenTheRequestWentOut() {
-            when(client.getAccountId()).thenReturn(accountId);
-
-            final boolean actual = service.changePassword(client, "Hero", "old", "new");
-
-            final UUID requestId = accounts.pendingPasswordChanges().getFirst();
-            assertThat(actual).isTrue();
-            assertThat(port.getCalls())
-                    .containsExactly(Call.of("changePassword", requestId, accountId, "Hero", "old", "new"));
-        }
-
-        @Test
-        void changePassword_shouldAwaitNothing_whenTheLoginServerIsUnreachable() {
-            when(client.getAccountId()).thenReturn(accountId);
-            port.setLinkUp(false);
-
-            final boolean actual = service.changePassword(client, "Hero", "old", "new");
-
-            assertThat(actual).isFalse();
-            assertThat(accounts.pendingPasswordChanges()).isEmpty();
-        }
-    }
-
-    @Nested
     class Logout {
         @Test
         void logout_shouldFreeTheLoginSilently_whenTheLoginServerHasNotAcceptedIt() {
