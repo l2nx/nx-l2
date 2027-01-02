@@ -123,7 +123,7 @@ public final class IceQueensCastleBattle implements Script {
     private static final Duration FILM_OF_THE_DESTROYED_HALL = Duration.ofMillis(21_500);
     private static final Duration UNTIL_SHE_LEAVES_THE_THRONE = Duration.ofSeconds(10);
     private static final Duration BETWEEN_TWO_BLESSINGS = Duration.ofSeconds(15);
-    private static final Duration UNTIL_HER_CAST_IS_OVER = Duration.ofSeconds(1);
+    private static final Duration BETWEEN_TWO_LOOKS = Duration.ofSeconds(1);
     private static final Duration FILM_OF_THE_HELPERS = Duration.ofSeconds(27);
     private static final Duration BETWEEN_TWO_TRIES = Duration.ofSeconds(5);
     private static final Duration AFTER_A_STRIKE = Duration.ofSeconds(20);
@@ -169,6 +169,7 @@ public final class IceQueensCastleBattle implements Script {
         runs.npc(on, Mode.EASY.freya, Mode.HARD.freya)
                 .attack(this::strikeHerself)
                 .died(this::died);
+        runs.npc(on, Mode.HARD.freya).castFinished(cast -> bless(cast.npc()));
         runs.npc(on, JINIA.npcId()).firstTalk(_ -> {});
         runs.npc(on, KEGOR.npcId())
                 .firstTalk(this::askKegor)
@@ -487,17 +488,21 @@ public final class IceQueensCastleBattle implements Script {
         act.after(UNTIL_THE_FIRST_BLIZZARD, () -> castTheBlizzard(inside));
         if (run.mode == Mode.HARD) {
             casting.cast(freya, RAGE_OF_ICE);
-            act.after(BETWEEN_TWO_BLESSINGS, () -> bless(freya, act));
+            run.nextBlessingAt = ClockBridge.gameMillis() + BETWEEN_TWO_BLESSINGS.toMillis();
+            act.every(BETWEEN_TWO_LOOKS, () -> bless(freya));
         }
     }
 
-    /** Herself, and not in place of what she is casting. */
-    private void bless(Npc freya, TimerScope act) {
-        final boolean isCasting = freya.isCastingNow();
-        if (!isCasting) {
-            casting.cast(freya, FREYAS_BLESS);
+    /** Herself, when it is time, and not in place of what she is casting. While she walks the cast does not begin. */
+    private void bless(Npc freya) {
+        final Run run = runs.of(freya);
+        final long now = ClockBridge.gameMillis();
+        if (run.isInAnAct()
+                && (now >= run.nextBlessingAt)
+                && !freya.isCastingNow()
+                && casting.cast(freya, FREYAS_BLESS)) {
+            run.nextBlessingAt = now + BETWEEN_TWO_BLESSINGS.toMillis();
         }
-        act.after(isCasting ? UNTIL_HER_CAST_IS_OVER : BETWEEN_TWO_BLESSINGS, () -> bless(freya, act));
     }
 
     private void strikeHerself(Attack blow) {

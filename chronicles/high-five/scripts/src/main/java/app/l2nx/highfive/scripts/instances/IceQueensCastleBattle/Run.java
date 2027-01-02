@@ -128,6 +128,9 @@ final class Run {
     /** When the time for the knights and Glakias is over, in the time of the game. */
     long timeIsUpAt;
 
+    /** In the hard mode, in the time of the game. */
+    long nextBlessingAt;
+
     /** Another glacier is on its way already. */
     boolean awaitsAGlacier;
 

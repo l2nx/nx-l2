@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.interfaces.ILocational;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.FreyaHallShown;
@@ -231,9 +232,10 @@ class IceQueensCastleBattleTest {
         when(casting.canCast(any(), any())).thenReturn(true);
         doAnswer(call -> {
                     final Npc npc = call.getArgument(0);
-                    return isAHelper(npc)
-                            ? null
-                            : tell("casts " + call.<SkillHolder>getArgument(1).getSkillId());
+                    if (!isAHelper(npc) && !npc.isMoving()) {
+                        tell("casts " + call.<SkillHolder>getArgument(1).getSkillId());
+                    }
+                    return !npc.isMoving();
                 })
                 .when(casting)
                 .cast(any(), any(SkillHolder.class));
@@ -709,6 +711,31 @@ class IceQueensCastleBattleTest {
             pass(Duration.ofSeconds(15));
 
             assertThat(whatHappened()).filteredOn("casts 6284"::equals).hasSize(2);
+        }
+
+        @Test
+        void blessing_shouldBeTriedAgain_whenSheWalksAtItsTime() {
+            comeTo(Battle.HARD, Stage.HERSELF);
+            when(freya().isMoving()).thenReturn(true);
+            pass(Duration.ofSeconds(17));
+            when(freya().isMoving()).thenReturn(false);
+
+            pass(A_SECOND);
+
+            assertThat(whatHappened()).containsOnlyOnce("casts 6284");
+        }
+
+        @Test
+        void blessing_shouldFollowTheEndOfHerCastAtOnce() {
+            comeTo(Battle.HARD, Stage.HERSELF);
+            when(freya().isCastingNow()).thenReturn(true);
+            pass(Duration.ofSeconds(17));
+            when(freya().isCastingNow()).thenReturn(false);
+
+            play.finishCast(freya(), mock(Skill.class));
+            play.finishCast(freya(), mock(Skill.class));
+
+            assertThat(whatHappened()).containsOnlyOnce("casts 6284");
         }
 
         @Test
