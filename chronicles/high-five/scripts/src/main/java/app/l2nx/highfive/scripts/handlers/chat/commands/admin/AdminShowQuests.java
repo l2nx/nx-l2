@@ -29,13 +29,10 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.quest.QuestEdits;
 import app.l2nx.highfive.quest.QuestLog;
-import app.l2nx.highfive.quest.view.QuestMarked;
+import app.l2nx.highfive.quest.QuestStage;
 import java.util.Map;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
@@ -49,8 +46,6 @@ import org.apache.commons.lang3.StringUtils;
 public class AdminShowQuests implements IAdminCommandHandler {
 
     private static final String[] ADMIN_COMMANDS = {"admin_charquestmenu", "admin_setcharquest"};
-
-    private static final String[] states = {"CREATED", "STARTED", "COMPLETED"};
 
     @Override
     public boolean onCommand(String command, Player activeChar) {
@@ -119,11 +114,7 @@ public class AdminShowQuests implements IAdminCommandHandler {
                 }
 
                 ValueDeed.changes(target);
-                final String quest = nameOf(val[0]);
-                final String before = shown(target, quest, val[1]);
-                setQuestVar(target, activeChar, val);
-                ValueDeed.add("quest %s of %s, %s: %s -> %s"
-                        .formatted(quest, target.getName(), val[1], before, shown(target, quest, val[1])));
+                change(target, activeChar, val);
             } else {
                 return false;
             }
@@ -182,8 +173,8 @@ public class AdminShowQuests implements IAdminCommandHandler {
                     break;
                 }
                 case "name": {
-                    final QuestState qs = target.getQuestState(val[1]);
-                    final String state = (qs != null) ? states[qs.getState()] : "CREATED";
+                    final QuestStage stage = QuestEdits.stageOf(target, val[1]);
+                    final String state = (stage != null ? stage : QuestStage.CREATED).name();
                     replyMSG.append("Character: <font color=\"LEVEL\">" + target.getName()
                             + "</font><br>Quest: <font color=\"LEVEL\">" + val[1]
                             + "</font><br>State: <font color=\"LEVEL\">" + state + "</font><br><br>");
@@ -237,30 +228,13 @@ public class AdminShowQuests implements IAdminCommandHandler {
                     break;
                 }
                 case "custom": {
-                    boolean exqdb = true;
-                    boolean exqch = true;
                     final int qnumber = Integer.parseInt(val[1]);
-                    String state = null;
-                    String qname = null;
-                    QuestState qs = null;
+                    final String qname = QuestEdits.nameOf(qnumber);
+                    final QuestStage stage = qname == null ? null : QuestEdits.stageOf(target, qname);
+                    final String state = stage == null ? "N/A" : stage.name();
 
-                    final Quest quest = ScriptManager.getInstance().getQuest(qnumber);
-                    if (quest != null) {
-                        qname = quest.getName();
-                        qs = target.getQuestState(qname);
-                    } else {
-                        exqdb = false;
-                    }
-
-                    if (qs != null) {
-                        state = states[qs.getState()];
-                    } else {
-                        exqch = false;
-                        state = "N/A";
-                    }
-
-                    if (exqdb) {
-                        if (exqch) {
+                    if (qname != null) {
+                        if (stage != null) {
                             replyMSG.append("Character: <font color=\"LEVEL\">" + target.getName()
                                     + "</font><br>Quest: <font color=\"LEVEL\">" + qname
                                     + "</font><br>State: <font color=\"LEVEL\">" + state + "</font><br><br>");
@@ -334,67 +308,39 @@ public class AdminShowQuests implements IAdminCommandHandler {
         }
     }
 
-    private static void showLog(Player target, QuestState changed) {
-        QuestLog.show(target);
-        target.tell(QuestMarked.builder()
-                .questId(changed.getQuest().getId())
-                .step(changed.getCond())
-                .build());
-    }
-
     private static String displayed(String value) {
         return value == null ? "" : value;
     }
 
-    private void setQuestVar(Player target, Player actor, String[] val) {
-        QuestState qs = target.getQuestState(val[0]);
-        final String[] outval = new String[3];
-        if (val[1].equals("state")) {
-            switch (val[2]) {
-                case "COMPLETED": {
-                    qs.exitQuest(val[3].equals("1"));
-                    break;
-                }
-                case "DELETE": {
-                    qs.exitQuest(true);
-                    QuestLog.remove(target, qs.getQuestName());
-                    showLog(target, qs);
-                    break;
-                }
-                case "CREATE": {
-                    qs = ScriptManager.getInstance()
-                            .getQuest(Integer.parseInt(val[0]))
-                            .newQuestState(target);
-                    qs.setState(State.STARTED);
-                    qs.setCond(1);
-                    showLog(target, qs);
-                    val[0] = qs.getQuest().getName();
-                    break;
-                }
-                case "CC": {
-                    qs = ScriptManager.getInstance()
-                            .getQuest(Integer.parseInt(val[0]))
-                            .newQuestState(target);
-                    qs.exitQuest(false);
-                    showLog(target, qs);
-                    val[0] = qs.getQuest().getName();
-                    break;
-                }
-            }
-        } else {
-            if (val[2].equals("delete")) {
-                qs.unset(val[1]);
-            } else {
-                qs.set(val[1], val[2]);
-            }
+    private void change(Player target, Player actor, String[] val) {
+        final String quest = nameOf(val[0]);
+        if (quest == null) {
+            showQuestMenu(target, actor, new String[] {"custom", val[0]});
+            return;
+        }
 
-            showLog(target, qs);
+        final String before = shown(target, quest, val[1]);
+        if (val[1].equals("state")) {
+            changeStage(target, quest, val);
+        } else if (val[2].equals("delete")) {
+            QuestEdits.erase(target, quest, val[1]);
+        } else {
+            QuestEdits.write(target, quest, val[1], val[2]);
         }
 
         actor.sendMessage("");
-        outval[0] = "name";
-        outval[1] = val[0];
-        showQuestMenu(target, actor, outval);
+        showQuestMenu(target, actor, new String[] {"name", quest});
+        ValueDeed.add("quest %s of %s, %s: %s -> %s"
+                .formatted(quest, target.getName(), val[1], before, shown(target, quest, val[1])));
+    }
+
+    private static void changeStage(Player target, String quest, String[] val) {
+        switch (val[2]) {
+            case "COMPLETED" -> QuestEdits.end(target, quest, val[3].equals("1"));
+            case "DELETE" -> QuestEdits.delete(target, quest);
+            case "CREATE" -> QuestEdits.begin(target, Integer.parseInt(val[0]));
+            case "CC" -> QuestEdits.open(target, Integer.parseInt(val[0]));
+        }
     }
 
     @Override
@@ -407,19 +353,17 @@ public class AdminShowQuests implements IAdminCommandHandler {
         return Set.of("admin_setcharquest");
     }
 
-    /** A quest that is begun is named by its number, any other by its name. */
+    /** @return {@code null} for the number of no quest */
     private static String nameOf(String quest) {
-        return StringUtils.isNumeric(quest)
-                ? ScriptManager.getInstance().getQuest(Integer.parseInt(quest)).getName()
-                : quest;
+        return StringUtils.isNumeric(quest) ? QuestEdits.nameOf(Integer.parseInt(quest)) : quest;
     }
 
     private static String shown(Player target, String quest, String variable) {
-        final QuestState state = target.getQuestState(quest);
-        if (state == null) {
+        final QuestStage stage = QuestEdits.stageOf(target, quest);
+        if (stage == null) {
             return "-";
         }
-        final String value = variable.equals("state") ? State.getStateName(state.getState()) : state.get(variable);
+        final String value = variable.equals("state") ? stage.getStored() : QuestEdits.valueOf(target, quest, variable);
         return value == null ? "-" : value;
     }
 }
