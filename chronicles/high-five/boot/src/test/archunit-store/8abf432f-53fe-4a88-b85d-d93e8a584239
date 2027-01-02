@@ -1,9 +1,3 @@
-Field <app.l2nx.highfive.mechanics.script.LongTimeEvent.enterAnnounceId> is set after the start
-Field <app.l2nx.highfive.mechanics.script.LongTimeEvent.eventPeriod> is set after the start
-Field <app.l2nx.highfive.mechanics.script.Quest.customQuest> is set after the start
-Field <app.l2nx.highfive.mechanics.script.Quest.handlers> is a collection that is changed after the start
-Field <app.l2nx.highfive.mechanics.script.Quest.registered> is set after the start
-Field <app.l2nx.highfive.mechanics.script.Quest.registeredItemIds> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas.boss> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas.fight> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas.waiting> is set after the start
