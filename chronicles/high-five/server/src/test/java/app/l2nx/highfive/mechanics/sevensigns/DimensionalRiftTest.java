@@ -16,6 +16,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.engine.core.event.DomainEvent;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GameSettings;
@@ -26,10 +27,12 @@ import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.groups.PartyMessageType;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.DimensionalRiftManager;
-import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyTestObjects;
+import app.l2nx.highfive.sevensigns.RiftEntered;
+import app.l2nx.highfive.sevensigns.RiftLeft;
 import app.l2nx.highfive.sevensigns.RiftSettings;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -161,14 +164,10 @@ class DimensionalRiftTest {
         /** Where each member has been teleported to, by the number of the room. */
         private final Map<Player, List<Integer>> way = new HashMap<>();
 
-        private MockedStatic<ScriptManager> scripts;
-
         @BeforeEach
         void gather() {
             final DimensionalRiftManager manager = DimensionalRiftManager.getInstance();
             settings.to("min-party=5", "longest-stay=" + JUMP_MIN_SECONDS + "s");
-            scripts = mockStatic(ScriptManager.class);
-            scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
             for (int number = 1; number <= BOSS_ROOM; number++) {
                 rooms.put(number, roomNumber(number));
             }
@@ -191,11 +190,6 @@ class DimensionalRiftTest {
             doAnswer(call -> call.<List<Player>>getArgument(0).addAll(members))
                     .when(party)
                     .collectMembers(any());
-        }
-
-        @AfterEach
-        void leave() {
-            scripts.close();
         }
 
         private static DimensionalRiftRoom roomNumber(int number) {
@@ -243,6 +237,30 @@ class DimensionalRiftTest {
             assertThat(seen).hasSize(5).doesNotHaveDuplicates().startsWith(1).endsWith(WAITING_ROOM);
             assertThat(way.values()).as("they stay together").allMatch(seen::equals);
             assertThat(occupied()).isEmpty();
+        }
+
+        /** The client hears of the quest of the rift before it is brought in, and of its end after it is back. */
+        @Test
+        void visit_shouldBeTold_beforeTheWayIn_andAfterTheWayOut() {
+            final Map<DomainEvent, List<Integer>> roomsSeenBy = new HashMap<>();
+            try (MockedStatic<DomainEvents> events = mockStatic(DomainEvents.class)) {
+                for (Player member : members) {
+                    for (DomainEvent fact : List.of(new RiftEntered(member), new RiftLeft(member))) {
+                        events.when(() -> DomainEvents.publish(fact))
+                                .then(_ -> roomsSeenBy.put(fact, List.copyOf(way.get(member))));
+                    }
+                }
+
+                final DimensionalRift rift = enter();
+                onTheLoop(it -> it.manualExitRift(members.getFirst(), null), rift);
+            }
+
+            assertThat(roomsSeenBy).hasSize(2 * members.size());
+            for (Player member : members) {
+                assertThat(roomsSeenBy)
+                        .containsEntry(new RiftEntered(member), List.of())
+                        .containsEntry(new RiftLeft(member), List.of(1, WAITING_ROOM));
+            }
         }
 
         @Test
@@ -434,7 +452,6 @@ class DimensionalRiftTest {
         private final Player second = member(268_210_002, "Second");
         private final Player third = member(268_210_003, "Third");
         private final List<Player> sentOut = new ArrayList<>();
-        private MockedStatic<ScriptManager> scripts;
 
         private static Player member(int objectId, String name) {
             final Player player = mock(Player.class);
@@ -446,15 +463,8 @@ class DimensionalRiftTest {
 
         @BeforeEach
         void allowTwo() {
-            scripts = mockStatic(ScriptManager.class);
-            scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
             final DimensionalRiftManager manager = DimensionalRiftManager.getInstance();
             doAnswer(call -> sentOut.add(call.getArgument(0))).when(manager).teleportToWaitingRoom(any());
-        }
-
-        @AfterEach
-        void restoreTheLeast() {
-            scripts.close();
         }
 
         private void leavesTheGame(Player gone, Player... members) {

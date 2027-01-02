@@ -19,14 +19,17 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00635_IntoTheDimensionalRift;
 
+import app.l2nx.highfive.quest.QuestProgress;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.sevensigns.RiftEntered;
+import app.l2nx.highfive.sevensigns.RiftLeft;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Into the Dimensional Rift (635)<br>
- * NOTE: Dummy Quest shown in players' questlist when inside the rift
+ * Into the Dimensional Rift (635): stands in the quest log of a player while they are in the rift. No NPC gives it.
+ *
  * @author malyelfik
  */
 @RequiredArgsConstructor
@@ -35,7 +38,20 @@ public final class Q00635_IntoTheDimensionalRift implements Script {
 
     @Override
     public void register(ScriptRegistration on) {
-        // The rift itself starts and ends it, by its number.
         quests.define(on, 635);
+        on.happened(RiftEntered.class, entered -> begin(quests.of(entered.player(), getClass())));
+        on.happened(RiftLeft.class, left -> end(quests.of(left.player(), getClass())));
+    }
+
+    private static void begin(QuestProgress progress) {
+        if (progress.mayBegin()) {
+            progress.start();
+        }
+    }
+
+    private static void end(QuestProgress progress) {
+        if (progress.isAtStep(1)) {
+            progress.finishRepeatable();
+        }
     }
 }

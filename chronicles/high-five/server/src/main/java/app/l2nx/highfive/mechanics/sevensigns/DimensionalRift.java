@@ -31,11 +31,11 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.DimensionalRiftManager;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.sevensigns.RiftEntered;
+import app.l2nx.highfive.sevensigns.RiftLeft;
 import app.l2nx.highfive.sevensigns.RiftSettings;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -81,18 +81,7 @@ public class DimensionalRift {
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
             party.collectMembers(members);
             for (Player p : members) {
-                final Quest riftQuest = ScriptManager.getInstance().getQuest(635);
-                if (riftQuest != null) {
-                    QuestState qs = p.getQuestState(riftQuest.getName());
-                    if (qs == null) {
-                        qs = riftQuest.newQuestState(p);
-                    }
-
-                    if (!qs.isStarted()) {
-                        qs.startQuest();
-                    }
-                }
-
+                DomainEvents.publish(new RiftEntered(p));
                 p.teleToLocation(coords);
             }
         }
@@ -325,13 +314,7 @@ public class DimensionalRift {
 
     protected void teleportToWaitingRoom(Player player) {
         DimensionalRiftManager.getInstance().teleportToWaitingRoom(player);
-        final Quest riftQuest = ScriptManager.getInstance().getQuest(635);
-        if (riftQuest != null) {
-            final QuestState qs = player.getQuestState(riftQuest.getName());
-            if ((qs != null) && qs.isCond(1)) {
-                qs.exitQuest(true, true);
-            }
-        }
+        DomainEvents.publish(new RiftLeft(player));
     }
 
     public void killRift() {
