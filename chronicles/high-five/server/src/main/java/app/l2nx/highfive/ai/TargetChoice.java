@@ -265,7 +265,7 @@ final class TargetChoice {
 
         final Player player = target.controller();
         if (player != null) {
-            if (!player.getAccessLevel().canTakeAggro() || FakeDeaths.isSpared(player)) {
+            if (!player.getAccessLevel().canTakeAggro() || FakeDeaths.isSpared(player) || npc.isLeavingAlone(player)) {
                 return false;
             }
             if (isInAnotherRiftRoom(player)) {

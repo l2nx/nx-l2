@@ -102,7 +102,7 @@ class ScarletVanHalisha {
         }
         final Aim aim = aims.of(her);
         Player target = targetOf(aim);
-        if ((target == null) || (random().nextInt(100) < CHANCE_OF_ANOTHER_SKILL)) {
+        if ((target == null) || her.isLeavingAlone(target) || (random().nextInt(100) < CHANCE_OF_ANOTHER_SKILL)) {
             aim.skill = chooseSkill(her, aim);
             target = chooseTarget(her, raid.apply(her), aim);
         }
@@ -128,7 +128,7 @@ class ScarletVanHalisha {
     private Player chooseTarget(Npc her, List<Player> raid, Aim aim) {
         final int reach = REACHES.get(aim.skill.getSkillId());
         final List<Player> near = raid.stream()
-                .filter(player -> !player.isDead() && !player.isInvisible())
+                .filter(player -> !player.isDead() && !player.isInvisible() && !her.isLeavingAlone(player))
                 .filter(player -> LocationUtil.checkIfInRange(reach, her, player, true))
                 .filter(player -> neighbours.canSee(her, player))
                 .toList();

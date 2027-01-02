@@ -11,6 +11,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.entity.WorldTestObjects;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.stat.NpcStat;
@@ -20,6 +22,7 @@ import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.teleport.ArrivalProtection;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -102,5 +105,27 @@ class CastingTest {
             assertThat(casting.isCasting(monster, skill)).isTrue();
             assertThat(casting.isCasting(monster, other)).isFalse();
         });
+    }
+
+    @ParameterizedTest(name = "has just entered {0}, harmful {1}: begins {2}")
+    @CsvSource({"true, true, false", "true, false, true", "false, true, true"})
+    void cast_shouldNotHarmWhoHasJustEntered(boolean justEntered, boolean harmful, boolean begins) {
+        final Player player = WorldTestObjects.player(7);
+        when(player.isCreature()).thenReturn(true);
+        final SkillHolder skill = skillOnItself(1);
+        when(skill.getSkill().getTargetType()).thenReturn(TargetType.ONE);
+        when(skill.getSkill().getTargetList(monster)).thenReturn(List.of(player));
+        when(skill.getSkill().hasNegativeEffect()).thenReturn(harmful);
+        when(monster.getTarget()).thenReturn(player);
+        when(monster.isLeavingAlone(any())).thenCallRealMethod();
+
+        final boolean hasBegun = WorldLoopExtension.<Boolean>callInPass(() -> {
+            if (justEntered) {
+                ArrivalProtection.SPAWN.begin(player);
+            }
+            return casting.cast(monster, skill);
+        });
+
+        assertThat(hasBegun).isEqualTo(begins);
     }
 }

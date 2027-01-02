@@ -110,6 +110,7 @@ import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.taskmanagers.CreatureSeeTaskManager;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
+import app.l2nx.highfive.teleport.ArrivalProtection;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.world.combat.Disposition;
 import app.l2nx.highfive.world.combat.Hostility;
@@ -1086,6 +1087,13 @@ public class Npc extends Creature {
         return aggroRange > 0 ? aggroRange : GameSettings.PARTY.get().range();
     }
 
+    /** Whether it begins no fight with this one: a player who has just entered the game and not acted yet, or their summon. */
+    public boolean isLeavingAlone(Creature other) {
+        WorldPartition.assertOwner();
+        final Player player = other.controller();
+        return (player != null) && (controller() == null) && ArrivalProtection.SPAWN.isOn(player);
+    }
+
     public void updateSeenCreatures() {
         WorldPartition.assertOwner();
         if ((seenCreatures == null) || vitals().isDead() || !isSpawned()) {
@@ -1098,7 +1106,10 @@ public class Npc extends Creature {
         }
 
         World.forEachVisibleObjectInRange(this, Creature.class, rangeOfSight(), creature -> {
+            // Who has just entered is seen once they act.
             if (!creature.isInvisible()
+                    && !seenCreatures.contains(creature)
+                    && !isLeavingAlone(creature)
                     && seenCreatures.add(creature)
                     && EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_SEE, this)) {
                 EventDispatcher.getInstance()

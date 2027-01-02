@@ -172,6 +172,22 @@ class ScarletVanHalishaTest {
         verifyNoInteractions(casting, ai, movements);
     }
 
+    @Test
+    void scarlet_shouldTurnToAnother_whenSheLeavesAloneWhomSheIsAfter() {
+        final Player arrived = raiderAt(300);
+        final Attackable her = shape(FIRST_SHAPE);
+        fight(her);
+        elapse(Duration.ofSeconds(5));
+        when(arrived.getX()).thenReturn(0);
+        when(her.isLeavingAlone(arrived)).thenReturn(true);
+        final Player raider = raiderAt(0);
+
+        elapse(Duration.ofMinutes(1));
+
+        verify(casting, never()).cast(any(), eq(arrived), any());
+        verify(casting, atLeastOnce()).cast(eq(her), eq(raider), any());
+    }
+
     /** Each hit begins the fight, and only the first one counts. */
     @Test
     void scarlet_shouldActTwiceASecond_howeverOftenSheIsHit() {

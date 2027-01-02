@@ -907,7 +907,8 @@ class ValakasTest {
         private enum Loss {
             DEAD,
             OUT_OF_SIGHT,
-            OFFLINE
+            OFFLINE,
+            ENTERED_ANEW
         }
 
         @ParameterizedTest(name = "{0}")
@@ -921,6 +922,7 @@ class ValakasTest {
             switch (loss) {
                 case DEAD -> when(lost.isDead()).thenReturn(true);
                 case OUT_OF_SIGHT -> inView.remove(lost);
+                case ENTERED_ANEW -> when(valakas().isLeavingAlone(lost)).thenReturn(true);
                 case OFFLINE -> {
                     final int handle = lost.getObjectId();
                     world.when(() -> World.findObject(handle)).thenReturn(null);
@@ -933,13 +935,15 @@ class ValakasTest {
         }
 
         @Test
-        void he_shouldGoAfterAServitor_butNotAfterAPetAHiddenOneOrADeadOne() {
+        void he_shouldGoAfterAServitor_butNotAfterAPetAHiddenOneADeadOneOrOneWhoHasJustEntered() {
             final Summon pet = seen(handled(mock(Summon.class)));
             when(pet.isPet()).thenReturn(true);
             final Player hidden = seen(person());
             when(hidden.isInvisible()).thenReturn(true);
             final Player dead = seen(person());
             when(dead.isDead()).thenReturn(true);
+            final Player arrived = seen(person());
+            when(valakas().isLeavingAlone(arrived)).thenReturn(true);
             pass(A_TURN);
             verifyNoInteractions(casting);
 

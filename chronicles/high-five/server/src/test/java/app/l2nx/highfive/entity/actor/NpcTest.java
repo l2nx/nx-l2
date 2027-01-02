@@ -6,8 +6,11 @@ package app.l2nx.highfive.entity.actor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,6 +21,9 @@ import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldRegion;
+import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.enums.ShotType;
@@ -27,18 +33,23 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.mechanics.events.EventDispatcher;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.raidboss.RaidBossSpawnManager;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.taskmanagers.CreatureSeeTaskManager;
 import app.l2nx.highfive.taskmanagers.RespawnTaskManager;
+import app.l2nx.highfive.teleport.ArrivalProtection;
 import app.l2nx.highfive.util.StatSet;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.random.RandomGenerator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -311,5 +322,49 @@ class NpcTest {
         final Npc npc = WorldLoopExtension.callInPass(() -> new Npc(TestAttackable.template()));
         assertThat(npc).as("npc built on the loop").isNotNull();
         return npc;
+    }
+
+    @Nested
+    class SeenCreatures {
+        @Test
+        void updateSeenCreatures_shouldNoticeWhoHasEntered_onceTheyAct() {
+            final Player player = WorldTestObjects.player(7);
+            final WorldRegion region = mock(WorldRegion.class);
+            when(region.areNeighborsActive()).thenReturn(true);
+            final EventDispatcher scripts = mock(EventDispatcher.class);
+            when(scripts.hasListener(any(), any())).thenReturn(true);
+
+            WorldLoopExtension.runInPass(() -> {
+                final Npc npc = new Npc(TestAttackable.template()) {
+                    @Override
+                    public boolean isSpawned() {
+                        return true;
+                    }
+
+                    @Override
+                    public WorldRegion getWorldRegion() {
+                        return region;
+                    }
+                };
+                ReflectionTestUtils.setField(npc, "seenCreatures", new ObjectOpenHashSet<Creature>());
+                try (MockedStatic<World> world = mockStatic(World.class);
+                        MockedStatic<EventDispatcher> events = mockStatic(EventDispatcher.class)) {
+                    events.when(EventDispatcher::getInstance).thenReturn(scripts);
+                    world.when(() -> World.forEachVisibleObjectInRange(eq(npc), eq(Creature.class), anyInt(), any()))
+                            .thenAnswer(call -> {
+                                call.<Consumer<Creature>>getArgument(3).accept(player);
+                                return null;
+                            });
+                    ArrivalProtection.SPAWN.begin(player);
+                    npc.updateSeenCreatures();
+                    verify(scripts, never()).notifyEventAsync(any(), any());
+
+                    ArrivalProtection.SPAWN.end(player);
+                    npc.updateSeenCreatures();
+                    npc.updateSeenCreatures();
+                    verify(scripts).notifyEventAsync(new OnCreatureSee(npc, player), npc);
+                }
+            });
+        }
     }
 }

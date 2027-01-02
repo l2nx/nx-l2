@@ -31,6 +31,7 @@ import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.tasks.creature.QueuedMagicUseTask;
 import app.l2nx.highfive.mechanics.effects.EffectType;
@@ -159,7 +160,9 @@ public final class Casts {
 
     private static boolean begin(
             Creature caster, Skill skill, boolean beside, WorldObject target, List<WorldObject> targets) {
-        if ((target == null) || isRefusedByAScript(caster, skill, beside, target, targets)) {
+        if ((target == null)
+                || harmsWhomItLeavesAlone(caster, skill, target)
+                || isRefusedByAScript(caster, skill, beside, target, targets)) {
             return refuse(caster);
         }
         if (skill.hasEffectType(EffectType.RESURRECTION)
@@ -216,6 +219,13 @@ public final class Casts {
         }
         step(cast, Math.max(0, cast.millis - FLIGHT_MILLIS), () -> launch(cast));
         return true;
+    }
+
+    private static boolean harmsWhomItLeavesAlone(Creature caster, Skill skill, WorldObject target) {
+        return skill.hasNegativeEffect()
+                && (caster instanceof Npc npc)
+                && (target instanceof Creature creature)
+                && npc.isLeavingAlone(creature);
     }
 
     private static boolean isRefusedByAScript(

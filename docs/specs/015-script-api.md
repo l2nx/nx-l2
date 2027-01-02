@@ -197,6 +197,10 @@ Nobody is brought into a reflection that has closed.
   | any player, `on.players()` | `entered`, `levelChanged`, `classTransferred`, `markPressed`, `itemReceived` |
   | zone, `on.zone(ids)` | `enter`, `exit` |
 
+  A player who has just entered the game is left alone until they act (`Npc.isLeavingAlone`): `sees`, `aggroRange` and
+  `Neighbours.anyPlayer` tell of them only then, and no harmful cast of an NPC begins at them. A script that draws an enemy from a
+  list of its own asks too, or its boss stands idle before one it may not strike.
+
 - **D13. The start fails on a broken script, with one list of all errors:** an NPC, a zone, a quest item or a page a registration names
   that does not exist, two handlers for the same link or for the same NPC and step, two scripts with one name or with one first
   talk, a registration that was begun and never told what to do. Of a conflict it names both classes, so an operator who added a

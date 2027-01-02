@@ -53,8 +53,8 @@ public class Neighbours {
         return World.getNearestVisibleObject(npc, kind, which);
     }
 
-    /** @return some player whom the NPC has in view, however many there are; {@code null} for none */
+    /** @return some player in view with whom the NPC may begin a fight, however many there are; {@code null} for none */
     public Player anyPlayer(Npc npc, int radius) {
-        return World.getFirstVisibleObjectInRange(npc, Player.class, radius);
+        return World.getFirstVisibleObjectInRange(npc, Player.class, radius, player -> !npc.isLeavingAlone(player));
     }
 }

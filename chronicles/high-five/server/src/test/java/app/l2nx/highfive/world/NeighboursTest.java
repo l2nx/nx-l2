@@ -5,15 +5,19 @@
 package app.l2nx.highfive.world;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
@@ -51,6 +55,24 @@ class NeighboursTest {
             world.when(() -> World.getNearestVisibleObject(guard, Monster.class, alive))
                     .thenReturn(near);
             assertThat(new Neighbours().nearest(guard, Monster.class, alive)).isSameAs(near);
+        }
+    }
+
+    @Test
+    void anyPlayer_shouldBeOneWithWhomAFightMayBegin() {
+        final Npc guard = npc(RECRUIT, 0);
+        final Player arrived = mock(Player.class);
+        final Player fighter = mock(Player.class);
+        when(guard.isLeavingAlone(arrived)).thenReturn(true);
+
+        try (MockedStatic<World> world = mockStatic(World.class)) {
+            world.when(() -> World.getFirstVisibleObjectInRange(eq(guard), eq(Player.class), eq(500), any()))
+                    .thenAnswer(call -> Stream.of(arrived, fighter)
+                            .filter(call.<Predicate<Player>>getArgument(3))
+                            .findFirst()
+                            .orElse(null));
+
+            assertThat(new Neighbours().anyPlayer(guard, 500)).isSameAs(fighter);
         }
     }
 

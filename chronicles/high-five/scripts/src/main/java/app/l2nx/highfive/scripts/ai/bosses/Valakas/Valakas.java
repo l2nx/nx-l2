@@ -402,13 +402,17 @@ public final class Valakas implements Script {
         if ((World.findObject(fight.enemy) instanceof Playable enemy)
                 && !enemy.isDead()
                 && valakas.isInSurroundingRegion(enemy)
+                && !valakas.isLeavingAlone(enemy)
                 && (random().nextInt(10) != 0)) {
             return enemy;
         }
 
         final List<Playable> seen = new ArrayList<>();
         neighbours.forEach(valakas, IN_VIEW, Playable.class, playable -> {
-            if (!playable.isDead() && !playable.isInvisible() && !playable.isPet()) {
+            if (!playable.isDead()
+                    && !playable.isInvisible()
+                    && !playable.isPet()
+                    && !valakas.isLeavingAlone(playable)) {
                 seen.add(playable);
             }
         });

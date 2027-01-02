@@ -246,7 +246,7 @@ its chances, 1 at first.
 | When | What happens |
 | --- | --- |
 | it sees one of the plant eaters of `VEGETABLE` | it casts 6172 at it and runs |
-| somebody comes into its range, also a summon, and it has noticed nobody | it says "?" (`speech.wonder`), forgets whom it hates, and remembers the player. After 6 seconds it has noticed nobody any more; when the player is within 800 it casts 5120 at them and attacks (`ai.attack`) |
+| somebody comes into its range, also a summon, but for who has just entered the game and not acted yet, and it has noticed nobody | it says "?" (`speech.wonder`), forgets whom it hates, and remembers the player. After 6 seconds it has noticed nobody any more; when the player is within 800 it casts 5120 at them and attacks (`ai.attack`) |
 | a blow at 30 % of its HP and below while it has noticed somebody | it casts Berserk (5087), level 2, when ready. "The rage" below takes the place of this row |
 | a blow, the player farther than 100, with the height | 5120 at the player |
 | a blow, the player nearer | at whom it hates most, each with a roll of its own: 5120, 5083 (level 4), 5081 (4), 5082 (4) |
