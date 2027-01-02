@@ -34,6 +34,7 @@ import app.l2nx.highfive.script.Attack;
 import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.Life;
 import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.Pack;
 import app.l2nx.highfive.script.Scenes;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
@@ -115,6 +116,8 @@ public final class Rabbits implements Script, StartableEvent {
         private final TimerScope course;
         private final List<Integer> npcs = new ArrayList<>();
         private final Set<Integer> rabbits = new LinkedHashSet<>();
+        private Pack chests = new Pack();
+        private int stillToCome;
     }
 
     @Override
@@ -123,7 +126,11 @@ public final class Rabbits implements Script, StartableEvent {
             return;
         }
         on.npc(SNOWDEN).firstTalk("900101.htm").pages("900101-1.htm").link("transform", this::turnIntoARabbit);
-        on.npc(CHEST).firstTalk("900102.htm").skillSeen(this::skillSeen).attack(this::struck);
+        on.npc(CHEST)
+                .firstTalk("900102.htm")
+                .skillSeen(this::skillSeen)
+                .attack(this::struck)
+                .kill(kill -> countAsGone(kill.npc()));
     }
 
     private Search noSearch() {
@@ -143,8 +150,15 @@ public final class Rabbits implements Script, StartableEvent {
     public void begin() {
         final Search search = search();
         search.npcs.add(spawns.spawn(SNOWDEN, PLACE_OF_SNOWDEN).getObjectId());
+        search.chests = new Pack();
+        search.stillToCome = CHESTS;
         for (int i = 0; i < CHESTS; i++) {
-            search.course.inTurn(() -> search.npcs.add(hideAChest().getObjectId()));
+            search.course.inTurn(() -> {
+                final Npc chest = hideAChest();
+                search.stillToCome--;
+                search.npcs.add(chest.getObjectId());
+                search.chests.add(List.of(chest));
+            });
         }
         speech.announce(ServerLineShown.announcing(ScriptText.RABBITS_CHESTS)
                 .number((int) TIME.toMinutes())
@@ -190,6 +204,15 @@ public final class Rabbits implements Script, StartableEvent {
         } else if ((skill == TORNADO) && seen.targets().contains(chest)) {
             drop(chest, seen.caster());
             spawns.despawn(chest);
+            countAsGone(chest);
+        }
+    }
+
+    private void countAsGone(Npc chest) {
+        final Search search = search();
+        if (isRunning() && search.chests.fell(chest) && (search.stillToCome == 0)) {
+            speech.announce(ServerLineShown.announcement(ScriptText.RABBITS_NO_CHESTS));
+            cancel();
         }
     }
 

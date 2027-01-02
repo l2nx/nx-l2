@@ -402,6 +402,27 @@ class RabbitsTest {
             assertThat(cancel()).isFalse();
         }
 
+        /** Opened or struck down, a chest is gone. */
+        @Test
+        void end_shouldComeWithTheLastChest() {
+            final List<Attackable> chests = chests();
+            final Attackable last = chests.getLast();
+            final Attackable struckDown = chests.getFirst();
+            chests.stream()
+                    .filter(chest -> (chest != last) && (chest != struckDown))
+                    .forEach(chest -> play.cast(player, chest, skill(TORNADO)));
+            play.kill(player, struckDown);
+            assertThat(lines()).hasSize(1);
+
+            play.cast(player, last, skill(TORNADO));
+
+            assertThat(lines())
+                    .hasSize(3)
+                    .endsWith(ServerLineShown.announcement(ScriptText.RABBITS_NO_CHESTS), line(ScriptText.EVENT_OVER));
+            assertThat(world).doesNotContainValue(snowden());
+            assertThat(cancel()).isFalse();
+        }
+
         @Test
         void cancel_shouldEndIt_andItsTime() {
             final Attackable chest = chest();
