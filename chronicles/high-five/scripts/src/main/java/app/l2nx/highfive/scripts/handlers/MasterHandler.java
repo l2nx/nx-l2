@@ -73,12 +73,10 @@ import app.l2nx.highfive.scripts.handlers.bypass.npc.QuestList;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.ReleaseAttribute;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.RentPet;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.Rift;
-import app.l2nx.highfive.scripts.handlers.bypass.npc.ScriptLink;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.SellBuffLink;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.SupportBlessing;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.SupportMagic;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.TerritoryStatus;
-import app.l2nx.highfive.scripts.handlers.bypass.npc.TutorialClose;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.VoiceCommand;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.Wear;
 import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminAdmin;
@@ -411,11 +409,9 @@ public class MasterHandler {
             ReleaseAttribute.class,
             RentPet.class,
             Rift.class,
-            ScriptLink.class,
             SupportBlessing.class,
             SupportMagic.class,
             TerritoryStatus.class,
-            TutorialClose.class,
             VoiceCommand.class,
             Wear.class,
             GameSettings.BUFF_SALE.get().enabled() ? SellBuffLink.class : null,

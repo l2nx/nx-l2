@@ -2745,11 +2745,6 @@ public class Player extends Playable {
         DialogWindows.show(this, dialog);
     }
 
-    public void closeTutorialHtml() {
-        WorldPartition.assertOwner();
-        DialogWindows.closeTutorial(this);
-    }
-
     public void stopAllTasks() {
         WorldPartition.assertOwner();
         Fame.stopGaining(this);

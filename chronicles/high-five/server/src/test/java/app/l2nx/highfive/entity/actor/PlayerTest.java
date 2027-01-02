@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.DialogWindows.FollowedLink;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.html.view.TutorialClosed;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -172,18 +171,6 @@ class PlayerTest {
             });
 
             assertThat(actual).isNotNull();
-        }
-
-        @Test
-        void closeTutorialHtml_shouldDropItsActionsAndCloseTheWindow() {
-            final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
-                player.showHtml(HtmlDialog.tutorial("<a action=\"link tutorial_close\">Close</a>"));
-                player.closeTutorialHtml();
-                return DialogWindows.follow(player, "link tutorial_close");
-            });
-
-            assertThat(actual).isNull();
-            verify(port).emit(TutorialClosed.INSTANCE);
         }
     }
 
