@@ -108,12 +108,14 @@ class ScenesTest {
     }
 
     @Test
-    void changeTitle_shouldPutTheLineOverTheNameOfTheNpc() {
+    void changeTitle_shouldPutTheLineOverTheNameOfTheNpc_forWhoSeesItAlready() {
         final Npc npc = mock(Npc.class);
 
         WorldLoopExtension.runInPass(() -> new Scenes().changeTitle(npc, "Leona"));
 
-        verify(npc).setTitle("Leona");
+        final InOrder order = inOrder(npc);
+        order.verify(npc).setTitle("Leona");
+        order.verify(npc).broadcastInfo();
     }
 
     @Test

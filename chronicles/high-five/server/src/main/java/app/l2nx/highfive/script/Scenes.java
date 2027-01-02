@@ -75,9 +75,10 @@ public class Scenes {
         npc.setDisplayEffect(look);
     }
 
-    /** The line over its name, for who comes into view from now on. */
+    /** The line over its name, also for who sees it already. */
     public void changeTitle(Npc npc, String title) {
         npc.setTitle(title);
+        npc.broadcastInfo();
     }
 
     /** Who sees the NPC from now on sees it appear like a summoned one. */
