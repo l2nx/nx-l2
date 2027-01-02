@@ -35,9 +35,7 @@ import app.l2nx.highfive.communityboard.CommunityBoardSettings.Custom;
 import app.l2nx.highfive.communityboard.CommunityBoardSettings.Teleports;
 import app.l2nx.highfive.communityboard.view.BoardClosed;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -57,7 +55,6 @@ import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import app.l2nx.highfive.shop.Multisells;
 import app.l2nx.highfive.shop.Shops;
-import app.l2nx.highfive.skill.ClassSkills;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.time.Instant;
@@ -90,7 +87,6 @@ public class HomeBoard implements IParseBoardHandler {
         "_bbsteleport",
         "_bbsbuff",
         "_bbsheal",
-        "_bbsdelevel",
     };
 
     @Override
@@ -257,19 +253,6 @@ public class HomeBoard implements IParseBoardHandler {
             }
 
             returnHtml = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/Custom/" + page + ".html");
-        } else if (command.equals("_bbsdelevel")) {
-            if (player.getLevel() == 1) {
-                player.tell(ScriptText.AT_MINIMUM_LEVEL);
-            } else if (pay(player, CommunityBoardConfig.COMMUNITYBOARD_DELEVEL_PRICE)) {
-                final int newLevel = player.getLevel() - 1;
-                player.setExp(ExperienceData.getInstance().getExpForLevel(newLevel));
-                player.getStat().setLevel((byte) newLevel);
-                Health.fill(player);
-                player.broadcastUserInfo();
-                ClassSkills.lower(player); // Adjust skills according to new level.
-                returnHtml =
-                        HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/Custom/delevel/complete.html");
-            }
         } else if (command.startsWith("_bbspremium")) {
             final String fullBypass = command.replace("_bbspremium;", "");
             final String[] buypassOptions = fullBypass.split(",");
@@ -344,7 +327,6 @@ public class HomeBoard implements IParseBoardHandler {
                     case "_bbsteleport" -> custom.teleports().enabled();
                     case "_bbsbuff" -> custom.buffs().enabled();
                     case "_bbsheal" -> custom.heal().enabled();
-                    case "_bbsdelevel" -> CommunityBoardConfig.COMMUNITYBOARD_ENABLE_DELEVEL;
                     default -> false;
                 };
     }

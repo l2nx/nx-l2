@@ -92,5 +92,5 @@ Packets
 | High Five | `RequestBypassToServer` `23` | `ShowBoard` `7B` |
 | Essence   | `RequestBypassToServer` `23` | `ShowBoard` `7B` |
 
-Notes: —
+Notes: nx-l2 dropped the delevel.
 Known fixes: `mobius@21e0829e` (2021-02-23, wrong-formula-value) — Fixed delevel from community board. Contributed by CostyKiller; `l2j-server@4af58f77` (2007-01-04, other) — Some CommunityBoard fixes but this really need to be rewritten.

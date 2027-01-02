@@ -263,7 +263,7 @@ exp-gain toggle (custom).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/ExperienceData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/ExperienceLossData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/DelevelManagerConfig.java`, `nx-l2:chronicles/high-five/datapack/data/stats/players/experience.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/ExperienceData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/ExperienceLossData.java`, `nx-l2:chronicles/high-five/datapack/data/stats/players/experience.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/data/xml/ExperienceData.java`, `mobius-il:dist/game/data/scripts/custom/DelevelManager/DelevelManager.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/xml/ExperienceData.java`, `mobius-ess:dist/game/data/stats/players/experience.xml`
 
@@ -276,7 +276,7 @@ Packets
 | Essence   | —               | `UserInfo` `32` bit `CURRENT_HPMPCP_EXP_SP` |
 
 Notes: `ExperienceLossData` and the `DelevelManager` custom are identical in all three Mobius trees. L2jMaster 2020
-(HF fork) adds a `DeLevelNpc`.
+(HF fork) adds a `DeLevelNpc`. nx-l2 dropped the de-level NPC.
 
 ### character.death-revive — Death and resurrection
 
@@ -416,7 +416,7 @@ Sub-features: noblesse quest · noblesse skills (Blessing etc.) · Noblesse Mast
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/NoblessMaster/NoblessMaster.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/skill/effects/NoblesseBless.java`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/skill/effects/NoblesseBless.java`
 - `mobius-il:dist/game/data/scripts/custom/NoblessMaster/NoblessMaster.java`
 - `mobius-ess:dist/game/data/scripts/custom/NoblessMaster/NoblessMaster.java`
 
@@ -428,7 +428,7 @@ Packets
 | High Five | NPC html / quest | `UserInfo` `32` |
 | Essence   | NPC html / quest | `UserInfo` `32` |
 
-Notes: the `NoblessMaster` custom differs by ≤5 lines across the three Mobius trees.
+Notes: the `NoblessMaster` custom differs by ≤5 lines across the three Mobius trees. nx-l2 dropped it.
 
 ### character.rebirth — Rebirth
 
