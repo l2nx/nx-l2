@@ -18,6 +18,7 @@ import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.FenceData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
@@ -81,6 +82,14 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 /** Runs through an instance of its own. */
 abstract class ReflectionScenes extends HighFiveServerTest {
+    /** Without this quest the island, with all that stands on it, sends a player away. */
+    private static void admitToHellbound(Player player) {
+        ScriptManager.getInstance()
+                .getScript("Q00130_PathToHellbound")
+                .newQuestState(player)
+                .setState(State.COMPLETED);
+    }
+
     /** The Tower of Naia: its lock and its rooms, and the challenge of the spores under it, which ends with Epidos. */
     @Nested
     @Order(3)
@@ -238,11 +247,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         private static Player player(RecordedFight fight, String name) {
             final Player player = fight.player(name, PlayerClass.WARLORD, 85, 0);
             player.setInvul(true);
-            // Without it Hellbound, with the tower on it, sends a player away.
-            ScriptManager.getInstance()
-                    .getScript("Q00130_PathToHellbound")
-                    .newQuestState(player)
-                    .setState(State.COMPLETED);
+            admitToHellbound(player);
             return player;
         }
 
@@ -696,8 +701,13 @@ abstract class ReflectionScenes extends HighFiveServerTest {
     @Nested
     @Order(3)
     class GuardsOfTheDawn {
-        private static final int TEMPLATE = 111;
+        private static final int LIGHT_OF_DAWN = 32_575;
         private static final int GUARD = 18_834;
+        private static final int[] GUARDS = {GUARD, 18_835, 27_351};
+        private static final int ALL_GUARDS = 60;
+        private static final int IDENTITY_CARD = 13_822;
+        private static final int SHAPE_OF_A_GUARD = 113;
+        private static final int STEAL_THE_CONTRACT = 3;
         private static final Location FIRST_CORNER = new Location(-75_775, 213_415, -7_120);
         private static final Location ON_A_ROUTE = new Location(-75_190, 210_176, -7_418);
         private static final Location WHERE_IT_TURNS = new Location(-74_750, 210_174, -7_408);
@@ -741,11 +751,17 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                 final int[] run = new int[1];
                 fight.act(() -> {
                     final Player hero = fight.player("hero", PlayerClass.WARRIOR, 80, 0);
-                    ReflectionTestUtils.invokeMethod(script(), "enterInstance", hero, TEMPLATE);
+                    disguise(fight, hero);
+                    talk("SSQSanctumOfTheLordsOfDawn", World.getNpc(LIGHT_OF_DAWN), hero);
                     hero.onTeleported();
                     run[0] = hero.getInstanceId();
                 });
                 try {
+                    fight.playUntil(() -> InstanceManager.getInstance()
+                                    .getWorld(hero(fight))
+                                    .getAliveNpcs(GUARDS)
+                                    .size()
+                            == ALL_GUARDS);
                     scene.accept(fight);
                 } finally {
                     fight.act(() -> {
@@ -754,6 +770,17 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     });
                 }
             }));
+        }
+
+        /** The quest has come as far as the sanctum, and its player has the card and the shape of a guard. */
+        private static void disguise(RecordedFight fight, Player player) {
+            final QuestState quest = ScriptManager.getInstance()
+                    .getScript("Q00195_SevenSignsSecretRitualOfThePriests")
+                    .newQuestState(player);
+            quest.startQuest();
+            quest.setCond(STEAL_THE_CONTRACT);
+            fight.give(player, IDENTITY_CARD, 1);
+            TransformData.getInstance().transformPlayer(SHAPE_OF_A_GUARD, player);
         }
 
         private static Npc guardOf(RecordedFight fight, Location post) {
@@ -777,10 +804,6 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
         private static boolean isAtTheCorner(RecordedFight fight) {
             return hero(fight).isInsideRadius2D(FIRST_CORNER, 100);
-        }
-
-        private static Quest script() {
-            return ScriptManager.getInstance().getScript("SSQSanctumOfTheLordsOfDawn");
         }
     }
 
@@ -1217,6 +1240,147 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         /** The client says so when it has loaded the place. */
         private static void arrive(RecordedFight fight, List<Player> members) {
             fight.act(() -> members.stream().filter(Player::isTeleporting).forEach(Player::onTeleported));
+        }
+    }
+
+    /** What the small dungeons take at once: who enters, and a party that goes from room to room. */
+    @Nested
+    @Order(3)
+    class PassesOfTheSmallDungeons {
+        private static final int LEVEL = 82;
+        private static final List<String> PARTY =
+                IntStream.range(0, 9).mapToObj(number -> "member" + number).toList();
+        /** Until everybody stands there. */
+        private static final Duration UNTIL_ALL_HAVE_COME = Duration.ofSeconds(3);
+
+        private static final Duration UNTIL_ALL_ARE_THERE = Duration.ofSeconds(1);
+
+        /** The guide who leads into the dungeon, and how many NPCs wait in it. */
+        private record Entry(String script, int guide, String link, int npcs) {}
+
+        private static final Entry CHAMBER_OF_THE_TOWER = new Entry("ChambersOfDelusion", 32_663, null, 9 + 69);
+        private static final Entry SANCTUM = new Entry("SSQSanctumOfTheLordsOfDawn", 32_575, null, 5 + 60);
+        private static final Entry ISLE = new Entry("PailakaDevilsLegacy", 32_498, "enter", 17 + 163);
+        /** With the ten prisoners of Amaskari. */
+        private static final Entry TOWN = new Entry("UrbanArea", 32_346, null, 11 + 41 + 10);
+
+        @Test
+        void party_shouldGoThroughTheTower_whileNoPassOfTheWorldTakesTooLong() {
+            PassWatch.requireShortPasses(passes -> play(CHAMBER_OF_THE_TOWER, PARTY, passes, (fight, run) -> {
+                final Location[] room = new Location[1];
+                fight.act(() -> room[0] = first(fight).getLocation());
+                watch(fight, passes, "another room", UNTIL_ALL_ARE_THERE, () -> ask(fight, run, "next_room"));
+                fight.require(
+                        "everybody is in another room",
+                        () -> members(fight, PARTY)
+                                .noneMatch(member -> member.isInsideRadius2D(room[0], 500)
+                                        || !member.isInsideRadius2D(first(fight), 300)
+                                        || (member.getInstanceId() != run.getInstanceId())));
+                watch(fight, passes, "the way out", UNTIL_ALL_ARE_THERE, () -> ask(fight, run, "go_out"));
+                fight.require(
+                        "everybody is outside",
+                        () -> members(fight, PARTY).allMatch(member -> member.getInstanceId() == 0));
+            }));
+        }
+
+        @Test
+        void player_shouldEnterTheSanctum_whileNoPassOfTheWorldTakesTooLong() {
+            PassWatch.requireShortPasses(passes -> play(SANCTUM, List.of("member0"), passes, (_, _) -> {}));
+        }
+
+        @Test
+        void player_shouldEnterTheDevilsIsle_whileNoPassOfTheWorldTakesTooLong() {
+            PassWatch.requireShortPasses(passes -> play(ISLE, List.of("member0"), passes, (_, _) -> {}));
+        }
+
+        @Test
+        void party_shouldEnterTheTownOfTheNatives_whileNoPassOfTheWorldTakesTooLong() {
+            PassWatch.requireShortPasses(passes -> play(TOWN, PARTY, passes, (_, _) -> {}));
+        }
+
+        private void play(
+                Entry entry, List<String> names, PassWatch passes, BiConsumer<RecordedFight, InstanceWorld> inside) {
+            onLoop(() -> RecordedFight.stageForMeasuring(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> gather(fight, names, World.getNpc(entry.guide)));
+                try {
+                    watch(fight, passes, "the entry", UNTIL_ALL_HAVE_COME, () -> {
+                        enter(entry, first(fight));
+                        run[0] = InstanceManager.getInstance().getWorld(first(fight));
+                    });
+                    fight.require(
+                            "everybody is in",
+                            () -> members(fight, names)
+                                    .allMatch(member -> member.getInstanceId() == run[0].getInstanceId()));
+                    fight.require(
+                            "and everybody who waits there",
+                            () -> run[0].getAliveNpcs().size() == entry.npcs);
+                    inside.accept(fight, run[0]);
+                } finally {
+                    fight.act(() -> {
+                        if (run[0] != null) {
+                            InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        }
+                        members(fight, names).forEach(HighFiveServerTest::forget);
+                    });
+                }
+            }));
+        }
+
+        private static void gather(RecordedFight fight, List<String> names, Npc guide) {
+            for (String name : names) {
+                final Player member = fight.player(name, PlayerClass.WARLORD, LEVEL, 0);
+                member.setInvul(true);
+                admitToHellbound(member);
+                member.teleToLocation(guide.getLocation());
+                member.onTeleported();
+            }
+            final Player first = first(fight);
+            if (names.size() > 1) {
+                first.setParty(new Party(first, PartyDistributionType.FINDERS_KEEPERS));
+                members(fight, names).skip(1).forEach(member -> member.joinParty(first.getParty()));
+            }
+            GuardsOfTheDawn.disguise(fight, first);
+            ScriptManager.getInstance()
+                    .getScript("Q00129_PailakaDevilsLegacy")
+                    .newQuestState(first)
+                    .startQuest();
+        }
+
+        /** As a game master, whom nobody asks how much the natives trust the players. */
+        private void enter(Entry entry, Player player) {
+            final Npc guide = World.getNpc(entry.guide);
+            player.setAccessLevel(100);
+            if (entry.link == null) {
+                talk(entry.script, guide, player);
+            } else {
+                click(entry.script, entry.link, guide, player);
+            }
+            player.setAccessLevel(0);
+        }
+
+        private void ask(RecordedFight fight, InstanceWorld run, String link) {
+            click("ChambersOfDelusion", link, run.getNpc(32_693), first(fight));
+        }
+
+        private static void watch(RecordedFight fight, PassWatch passes, String stage, Duration time, Runnable piece) {
+            passes.play(
+                    fight,
+                    stage,
+                    time,
+                    piece,
+                    () -> PARTY.stream()
+                            .map(fight::<Player>creature)
+                            .filter(member -> (member != null) && member.isTeleporting())
+                            .forEach(Player::onTeleported));
+        }
+
+        private static Stream<Player> members(RecordedFight fight, List<String> names) {
+            return names.stream().map(fight::creature);
+        }
+
+        private static Player first(RecordedFight fight) {
+            return fight.creature("member0");
         }
     }
 
@@ -2866,6 +3030,73 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         }
     }
 
+    /** The Devil's Isle: Lematan leaves the fight on the shore at half of his health and ends it on his ship. */
+    @Nested
+    @Order(3)
+    class RunOfTheDevilsIsle {
+        private static final int SURVIVOR = 32_498;
+        private static final int ALL_OF_THE_ISLE = 180;
+        private static final int LEMATAN = 18_633;
+        private static final int FOLLOWER = 18_634;
+        private static final int ADVENTURER = 32_511;
+        private static final Location ON_THE_SHIP = new Location(85_000, -208_699, -3_336);
+        private static final Duration UNTIL_HIS_DEATH_IS_TOLD = Duration.ofSeconds(8);
+
+        @Test
+        void lematan_shouldFleeToHisShip_andFallThere() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 73, 0);
+                    hero.setInvul(true);
+                    final QuestState quest = ScriptManager.getInstance()
+                            .getScript("Q00129_PailakaDevilsLegacy")
+                            .newQuestState(hero);
+                    quest.startQuest();
+                    click("PailakaDevilsLegacy", "enter", World.getNpc(SURVIVOR), hero);
+                    hero.onTeleported();
+                    run[0] = InstanceManager.getInstance().getWorld(hero);
+                });
+                try {
+                    fight.playUntil(() -> run[0].getAliveNpcs().size() == ALL_OF_THE_ISLE);
+
+                    fight.act(() -> {
+                        final Npc lematan = run[0].getNpc(LEMATAN);
+                        hero(fight).teleToLocation(lematan.getLocation(), run[0].getInstanceId(), 0);
+                        hero(fight).onTeleported();
+                        strike(fight, lematan, 0.51);
+                    });
+                    fight.playUntil(() -> run[0].getNpc(LEMATAN).isInsideRadius3D(ON_THE_SHIP, 50));
+                    fight.require(
+                            "his followers are around him",
+                            () -> run[0].getAliveNpcs(FOLLOWER).size() == 8);
+
+                    fight.act(() -> {
+                        hero(fight).teleToLocation(ON_THE_SHIP, run[0].getInstanceId(), 0);
+                        hero(fight).onTeleported();
+                        strike(fight, run[0].getNpc(LEMATAN), 1);
+                    });
+                    fight.play(UNTIL_HIS_DEATH_IS_TOLD);
+                    fight.require(
+                            "he has fallen, and they are gone",
+                            () -> run[0].getAliveNpcs(LEMATAN, FOLLOWER).isEmpty());
+                    fight.require(
+                            "the adventurer waits on the ship",
+                            () -> run[0].getAliveNpcs(ADVENTURER).size() == 1);
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        forget(hero(fight));
+                    });
+                }
+            }));
+        }
+
+        private static void strike(RecordedFight fight, Npc npc, double partOfItsLife) {
+            npc.reduceCurrentHp((npc.getMaxHp() * partOfItsLife) + 1, hero(fight), null);
+        }
+    }
+
     /** The Monastery of Silence: both tombs, Etis van Etina, the way out and in again. */
     @Nested
     @Order(3)
@@ -2989,6 +3220,49 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         }
     }
 
+    /** The town of the natives: Amaskari brings her prisoners along. */
+    @Nested
+    @Order(3)
+    class RunOfTheTownOfTheNatives {
+        private static final int KANAF = 32_346;
+        private static final int AMASKARI = 22_449;
+        private static final int PRISONER_OF_HERS = 22_450;
+        private static final int TOWN_GUARD = 22_359;
+
+        /** As a game master, who needs no party. */
+        @Test
+        void amaskari_shouldWaitWithHerPrisoners_amongTheGuards() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 80, 0);
+                    hero.setInvul(true);
+                    hero.setAccessLevel(100);
+                    talk("UrbanArea", World.getNpc(KANAF), hero);
+                    hero.onTeleported();
+                    run[0] = InstanceManager.getInstance().getWorld(hero);
+                });
+                try {
+                    fight.playUntil(() -> run[0].getAliveNpcs(TOWN_GUARD).size() == 40);
+                    fight.require(
+                            "Amaskari is there",
+                            () -> run[0].getAliveNpcs(AMASKARI).size() == 1);
+                    fight.require(
+                            "with her prisoners around her",
+                            () -> World.getVisibleObjectsInRange(run[0].getNpc(AMASKARI), Npc.class, 1_000).stream()
+                                            .filter(npc -> npc.getId() == PRISONER_OF_HERS)
+                                            .count()
+                                    == 10);
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        forget(hero(fight));
+                    });
+                }
+            }));
+        }
+    }
+
     /** The Chambers of Delusion: the rooms change under a party until it goes, or until the raid of a great one is over. */
     @Nested
     @Order(3)
@@ -2999,6 +3273,10 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         private static final int GREAT = 131;
         private static final int GUARDIAN_OF_THE_GREAT_SEAL = 32_662;
         private static final int AENKINEL_OF_THE_GREAT_SEAL = 25_694;
+        /** With the managers of the rooms. */
+        private static final int ALL_OF_THE_EAST = 30;
+
+        private static final int ALL_OF_THE_GREAT_SEAL = 59;
         private static final int MARK_OF_DELUSION = 15_311;
         private static final int LEVEL = 82;
         private static final List<String> PARTY = List.of("leader", "mate", "quitter");
@@ -3068,7 +3346,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     fight.require("and closes the chamber behind them", () -> isClosed(run[0]));
 
                     final InstanceWorld first = run[0];
-                    fight.act(() -> run[0] = enter(fight, GUARDIAN_OF_THE_EAST));
+                    run[0] = enter(fight, GUARDIAN_OF_THE_EAST);
                     fight.require(
                             "they may come again at once, into a new one",
                             () -> isInside(fight, run[0], "leader", "mate")
@@ -3099,7 +3377,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                         }
                         fight.act(() -> ask(fight, run[0], "leader", "go_out"));
                         fight.play(Duration.ofSeconds(1));
-                        fight.act(() -> run[0] = comeAgain(fight, guardian));
+                        run[0] = comeAgain(fight, guardian);
                     }
                     assertThat(met).isEmpty();
                 } finally {
@@ -3120,7 +3398,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                         met = isBeforeTheRaid(fight, run[0]);
                         fight.act(() -> ask(fight, run[0], "leader", "go_out"));
                         fight.play(Duration.ofSeconds(1));
-                        fight.act(() -> run[0] = comeAgain(fight, GUARDIAN_OF_THE_EAST));
+                        run[0] = comeAgain(fight, GUARDIAN_OF_THE_EAST);
                     }
                     assertThat(met).isTrue();
                 } finally {
@@ -3168,16 +3446,14 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
                     fight.act(() -> {
                         PARTY.forEach(name -> bring(fight.creature(name), GUARDIAN_OF_THE_GREAT_SEAL));
-                        enter(fight, GUARDIAN_OF_THE_GREAT_SEAL);
+                        askTheGuardian(fight, GUARDIAN_OF_THE_GREAT_SEAL);
                     });
                     fight.require(
                             "no second run on this day", () -> leader(fight).getInstanceId() == 0);
 
-                    fight.act(() -> {
-                        PARTY.forEach(
-                                name -> InstanceManager.getInstance().deleteInstanceTime(fight.creature(name), GREAT));
-                        run[0] = enter(fight, GUARDIAN_OF_THE_GREAT_SEAL);
-                    });
+                    fight.act(() -> PARTY.forEach(
+                            name -> InstanceManager.getInstance().deleteInstanceTime(fight.creature(name), GREAT)));
+                    run[0] = enter(fight, GUARDIAN_OF_THE_GREAT_SEAL);
                     fight.require(
                             "one on the next, with its raid",
                             () -> isInside(fight, run[0], "leader", "mate", "quitter")
@@ -3189,8 +3465,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
             }));
         }
 
-        private static InstanceWorld gather(RecordedFight fight, int guardian) {
-            final InstanceWorld[] run = new InstanceWorld[1];
+        private InstanceWorld gather(RecordedFight fight, int guardian) {
             fight.act(() -> {
                 final Player leader = fight.player("leader", PlayerClass.WARLORD, LEVEL, 0);
                 final Party party = new Party(leader, PartyDistributionType.FINDERS_KEEPERS);
@@ -3201,9 +3476,8 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     fight.<Player>creature(name).setInvul(true);
                     bring(fight.creature(name), guardian);
                 }
-                run[0] = enter(fight, guardian);
             });
-            return run[0];
+            return enter(fight, guardian);
         }
 
         private static void bring(Player player, int guardian) {
@@ -3211,39 +3485,45 @@ abstract class ReflectionScenes extends HighFiveServerTest {
             player.onTeleported();
         }
 
+        /** @return the chamber with everybody in it, the monsters too */
+        private InstanceWorld enter(RecordedFight fight, int guardian) {
+            final InstanceWorld[] run = new InstanceWorld[1];
+            fight.act(() -> {
+                askTheGuardian(fight, guardian);
+                run[0] = InstanceManager.getInstance().getWorld(leader(fight));
+            });
+            Objects.requireNonNull(run[0], "the party is not let in");
+            fight.playUntil(() -> run[0].getAliveNpcs().size()
+                    == (guardian == GUARDIAN_OF_THE_EAST ? ALL_OF_THE_EAST : ALL_OF_THE_GREAT_SEAL));
+            arrive(fight);
+            return run[0];
+        }
+
         /** Through the NPC, as a player does. */
-        private static InstanceWorld enter(RecordedFight fight, int guardian) {
-            final Npc npc = World.getNpc(guardian);
-            chamberOf(guardian).onTalk(npc, leader(fight));
+        private void askTheGuardian(RecordedFight fight, int guardian) {
+            talk("ChambersOfDelusion", World.getNpc(guardian), leader(fight));
             PARTY.forEach(name -> fight.<Player>creature(name).onTeleported());
-            return InstanceManager.getInstance().getWorld(leader(fight));
         }
 
         /** Each way out ends a little aside, so after many of them the party would stand too far apart to be let in. */
-        private static InstanceWorld comeAgain(RecordedFight fight, int guardian) {
-            PARTY.forEach(name -> bring(fight.creature(name), guardian));
-            return Objects.requireNonNull(enter(fight, guardian), "the party is not let in");
+        private InstanceWorld comeAgain(RecordedFight fight, int guardian) {
+            fight.act(() -> PARTY.forEach(name -> bring(fight.creature(name), guardian)));
+            return enter(fight, guardian);
         }
 
-        private static void ask(RecordedFight fight, InstanceWorld run, String who, String event) {
+        private void ask(RecordedFight fight, InstanceWorld run, String who, String link) {
             final Player player = fight.creature(who);
             final Npc manager = run.getAliveNpcs().stream()
                     .filter(npc -> npc.getName().equals("Delusion Manager"))
                     .min(Comparator.comparingDouble(player::calculateDistance2D))
                     .orElseThrow();
-            chamberOf(run.getTemplateId() == EAST ? GUARDIAN_OF_THE_EAST : GUARDIAN_OF_THE_GREAT_SEAL)
-                    .onEvent(event, manager, player);
+            click("ChambersOfDelusion", link, manager, player);
             PARTY.forEach(name -> fight.<Player>creature(name).onTeleported());
         }
 
         /** The clients have loaded the new place. */
         private static void arrive(RecordedFight fight) {
             fight.act(() -> PARTY.forEach(name -> fight.<Player>creature(name).onTeleported()));
-        }
-
-        private static Quest chamberOf(int guardian) {
-            return ScriptManager.getInstance()
-                    .getScript(guardian == GUARDIAN_OF_THE_EAST ? "ChamberOfDelusionEast" : "ChamberOfDelusionSquare");
         }
 
         private static Player leader(RecordedFight fight) {

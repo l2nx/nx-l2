@@ -198,6 +198,8 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | a scene or a spell for those in the dungeon | `dungeon.playersInside(npc)`; `members` counts those who are outside for now, too |
 | `InstanceManager.getWorld(npc)` and a check for `null` | `reflections.of(...)` in the constructor, `scope.npc(on, ..)` in `register`; its handlers run only inside |
 | `npc.say`, `teleToLocation`, `doCast`, `deleteMe`, `addSpawn` | `speech`, `movements`, `casting` or `ai`, `spawns` |
+| `npc.setTitle(title)` for an NPC that already stands there | `scenes.changeTitle(npc, title)`; who sees it already reads the old one |
+| `World.getNearestVisibleObject(npc, type, filter)` | `neighbours.nearest(npc, type, filter)`, `null` for none |
 | `teleToLocation(x, y, z, true)` for who stays in the reflection | `movements.teleport(player, place)`, exactly to the place. Not `movements.teleportNear`: it takes the player to the reflection of the place, which is the open world for a place without one |
 | `npc.setInvisible(true)`, `npc.setInvisible(false)` | `scenes.hide(npc)`, `scenes.show(npc)` |
 | `AttackStanceTaskManager.addAttackStanceTask(npc)` with `AttackStanceChanged.begun(npc)` | `scenes.takeFightingPose(npc)`, for 15 seconds |
@@ -225,6 +227,8 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `addTrap`, `addTrapActionId` | `spawns.layTrap(npcId, place, reflection)`, `on.npc(..).disarmed(..)`; a group of a template cannot bring a trap |
 | a search for `GroundItem` around the NPC, `deleteMe()` on it | `drops.nearest(npc, radius, item)`, `drops.takeAway(item)` |
 | the start time of an instance kept in the world of the script | `dungeon.age(npc)` |
+| `instance.getInstanceEndTime()` minus the time of now | `dungeon.timeLeft(npc)` |
+| `instance.eject(player)`, `ejectPlayer` | `dungeon.eject(player)`, to the exit of the template or to a town; `dungeon.release(npc, player)` when the player is to enter a new one |
 | `world.getStatus()` of an old script | `dungeon.status(npc)`, until the other script is converted |
 | `new SocialAction(id, n)` | `GestureShown.of(npc, n)`, to the viewers with `Replication.emit(npc, event)` |
 | `new ExShowScreenMessage(..)`, `showOnScreenMsg` | `ScreenLineShown.of(line, duration)`, with `.at(position)`, `.fading()` |

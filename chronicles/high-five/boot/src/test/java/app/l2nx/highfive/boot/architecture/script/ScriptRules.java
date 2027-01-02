@@ -215,7 +215,6 @@ final class ScriptRules {
      * reward, so quests are not among them.
      */
     static final Set<String> TAKE_AND_GIVE_BY_THEMSELVES = Set.of(
-            "Chamber",
             "EchoCrystals",
             "FourSepulchers",
             "HealerTrainer",
