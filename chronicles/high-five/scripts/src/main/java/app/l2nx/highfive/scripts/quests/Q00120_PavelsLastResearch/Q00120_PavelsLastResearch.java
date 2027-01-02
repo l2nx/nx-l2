@@ -21,8 +21,8 @@ package app.l2nx.highfive.scripts.quests.Q00120_PavelsLastResearch;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestProgress;
@@ -72,6 +72,7 @@ public final class Q00120_PavelsLastResearch implements Script {
 
     // Misc
     private static final int MIN_LEVEL = 70;
+    private static final String DRONE = "AmbSound.ed_drone_02";
 
     // Steps
     private static final int ANSWER_ATLANTA = 1;
@@ -152,7 +153,7 @@ public final class Q00120_PavelsLastResearch implements Script {
             .firstKeys(List.of("a", "b", "c", "d", "l", "m", "n", "v", "w", "x"))
             .otherKeys(List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10"))
             .answer(List.of("n", "4", "5"))
-            .sound(QuestSound.AMBSOUND_PERCUSSION_02)
+            .sound("AmbSound.ac_percussion_02")
             .build();
 
     private final Quests quests;
@@ -169,7 +170,7 @@ public final class Q00120_PavelsLastResearch implements Script {
             List<String> firstKeys,
             List<String> otherKeys,
             List<String> answer,
-            QuestSound sound) {
+            String sound) {
         String page(int number) {
             return weathermaster + "-0" + number + ".html";
         }
@@ -303,7 +304,7 @@ public final class Q00120_PavelsLastResearch implements Script {
                 .open();
 
         quest.talk(NORTH_WEATHERMASTER).atStep(ENTER_THE_NORTH_WING).run(talk -> {
-            play(talk.player(), QuestSound.AMBSOUND_CRYSTAL_LOOP);
+            play(talk.player(), "AmbSound.cd_crystal_loop");
             talk.open("32042-01.html");
         });
         registerThePassword(quest, NORTH_PASSWORD);
@@ -320,7 +321,7 @@ public final class Q00120_PavelsLastResearch implements Script {
         quest.link(NORTH_WEATHERMASTER, "32042-08.html")
                 .atStep(STOP_THE_PROTOTYPE)
                 .run(click -> {
-                    play(click.player(), QuestSound.AMBSOUND_PERCUSSION_01);
+                    play(click.player(), "AmbSound.dt_percussion_01");
                     noteAndOpen(click, PROTOTYPE_FOUND, "32042-08.html");
                 });
         quest.link(NORTH_WEATHERMASTER, "wm1_return")
@@ -449,7 +450,7 @@ public final class Q00120_PavelsLastResearch implements Script {
                 .run(click ->
                         click.open(click.progress().get(OUTPUT_LOWERED) == 0 ? "32043-15.html" : "32043-18.html"));
         quest.link(EAST_WEATHERMASTER, "32043-17.html").atStep(END_THE_DANGER).run(click -> {
-            play(click.player(), QuestSound.AMBSOUND_DRONE);
+            play(click.player(), DRONE);
             noteAndOpen(click, OUTPUT_LOWERED, "32043-17.html");
         });
         quest.link(EAST_WEATHERMASTER, "32043-21.html")
@@ -578,8 +579,8 @@ public final class Q00120_PavelsLastResearch implements Script {
         }
     }
 
-    private static void play(Player player, QuestSound sound) {
-        player.tell(sound.getEvent());
+    private static void play(Player player, String sound) {
+        player.tell(new SoundPlayed(sound));
     }
 
     private static void noteAndOpen(QuestClick click, QuestCounter counter, String page) {
@@ -676,7 +677,7 @@ public final class Q00120_PavelsLastResearch implements Script {
             return;
         }
 
-        play(click.player(), QuestSound.AMBSOUND_DRONE);
+        play(click.player(), DRONE);
         casting.cast(click.npc(), click.player(), QUEST_TRAP_POWER_SHOT);
         advanceAndOpen(click, REPORT_THE_WEST_WING, "32044-20.html");
     }

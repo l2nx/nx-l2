@@ -13,7 +13,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.mechanics.script.QuestSound;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -84,7 +84,7 @@ class Q00176_StepsForHonorTest {
 
         assertThat(play.pagesOf(player)).containsExactly(page);
         assertThat(play.stepOf(player, NAME)).isEqualTo(stepAfter);
-        verify(player, times(stepAfter == step ? 0 : 1)).tell(QuestSound.ITEMSOUND_QUEST_MIDDLE.getEvent());
+        verify(player, times(stepAfter == step ? 0 : 1)).tell(new SoundPlayed("ItemSound.quest_middle"));
         assertThat(bag.content()).isEmpty();
     }
 
@@ -97,7 +97,7 @@ class Q00176_StepsForHonorTest {
 
         assertThat(play.pagesOf(player)).containsExactly("36479-13.html", "36479-01.html");
         assertThat(bag.content()).isEqualTo(Map.of(CLOAK, 1L));
-        verify(player).tell(QuestSound.ITEMSOUND_QUEST_FINISH.getEvent());
+        verify(player).tell(new SoundPlayed("ItemSound.quest_finish"));
     }
 
     @ParameterizedTest(name = "step {0}")

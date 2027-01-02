@@ -22,7 +22,7 @@ package app.l2nx.highfive.scripts.quests.Q00126_TheNameOfEvil2;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.QuestSound;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestRegistration;
@@ -66,6 +66,9 @@ public final class Q00126_TheNameOfEvil2 implements Script {
 
     // Misc
     private static final int MIN_LEVEL = 77;
+    private static final String SONG_OF_ULU_KAIMU = "EtcSound.elcroki_song_1st";
+    private static final String SONG_OF_BALU_KAIMU = "EtcSound.elcroki_song_2nd";
+    private static final String SONG_OF_CHUTA_KAIMU = "EtcSound.elcroki_song_3rd";
 
     // Steps
     private static final int HEAR_ASAMAH = 1;
@@ -213,13 +216,13 @@ public final class Q00126_TheNameOfEvil2 implements Script {
         quest.talk(ULU_KAIMU).atStep(LEARN_THE_FIRST_VERSE).open("32119-4c.html");
         quest.link(ULU_KAIMU, "32119-4a.html")
                 .atStep(LEARN_THE_FIRST_VERSE)
-                .run(click -> listen(click, QuestSound.ETCSOUND_ELROKI_SONG_1ST, "32119-4a.html"));
+                .run(click -> listen(click, SONG_OF_ULU_KAIMU, "32119-4a.html"));
         quest.link(ULU_KAIMU, "32119-4b.html").atStep(LEARN_THE_FIRST_VERSE).open();
         advance(quest, ULU_KAIMU, "32119-5.html", LEARN_THE_FIRST_VERSE);
         quest.talk(ULU_KAIMU).atStep(TOUCH_BALU_KAIMU).open("32119-5a.html");
         quest.link(ULU_KAIMU, "32119-5b.html")
                 .atStep(TOUCH_BALU_KAIMU)
-                .run(click -> listen(click, QuestSound.ETCSOUND_ELROKI_SONG_1ST, "32119-5b.html"));
+                .run(click -> listen(click, SONG_OF_ULU_KAIMU, "32119-5b.html"));
     }
 
     private void registerBaluKaimu(QuestRegistration quest) {
@@ -236,14 +239,14 @@ public final class Q00126_TheNameOfEvil2 implements Script {
         quest.talk(BALU_KAIMU).atStep(LEARN_THE_SECOND_VERSE).open("32120-4c.html");
         quest.link(BALU_KAIMU, "32120-4a.html")
                 .atStep(LEARN_THE_SECOND_VERSE)
-                .run(click -> listen(click, QuestSound.ETCSOUND_ELROKI_SONG_2ND, "32120-4a.html"));
+                .run(click -> listen(click, SONG_OF_BALU_KAIMU, "32120-4a.html"));
         quest.link(BALU_KAIMU, "32120-4b.html").atStep(LEARN_THE_SECOND_VERSE).open();
         advance(quest, BALU_KAIMU, "32120-5.html", LEARN_THE_SECOND_VERSE);
         final int[] later = stepsBetween(SPEAK_TO_CHUTA_KAIMU, HEAR_THE_PASSWORD);
         quest.talk(BALU_KAIMU).atStep(TOUCH_CHUTA_KAIMU, later).open("32120-5a.html");
         quest.link(BALU_KAIMU, "32120-5b.html")
                 .atStep(TOUCH_CHUTA_KAIMU, later)
-                .run(click -> listen(click, QuestSound.ETCSOUND_ELROKI_SONG_2ND, "32120-5b.html"));
+                .run(click -> listen(click, SONG_OF_BALU_KAIMU, "32120-5b.html"));
     }
 
     private void registerChutaKaimu(QuestRegistration quest) {
@@ -260,7 +263,7 @@ public final class Q00126_TheNameOfEvil2 implements Script {
         quest.talk(CHUTA_KAIMU).atStep(LEARN_THE_THIRD_VERSE).open("32121-4e.html");
         quest.link(CHUTA_KAIMU, "32121-4a.html")
                 .atStep(LEARN_THE_THIRD_VERSE)
-                .run(click -> listen(click, QuestSound.ETCSOUND_ELROKI_SONG_3RD, "32121-4a.html"));
+                .run(click -> listen(click, SONG_OF_CHUTA_KAIMU, "32121-4a.html"));
         quest.link(CHUTA_KAIMU, "32121-4b.html", "32121-4c.html", "32121-4d.html")
                 .atStep(LEARN_THE_THIRD_VERSE)
                 .open();
@@ -273,7 +276,7 @@ public final class Q00126_TheNameOfEvil2 implements Script {
         quest.talk(CHUTA_KAIMU).atStep(FIND_THE_GRAVE, later).open("32121-5a.html");
         quest.link(CHUTA_KAIMU, "32121-5b.html")
                 .atStep(FIND_THE_GRAVE, later)
-                .run(click -> listen(click, QuestSound.ETCSOUND_ELROKI_SONG_3RD, "32121-5b.html"));
+                .run(click -> listen(click, SONG_OF_CHUTA_KAIMU, "32121-5b.html"));
     }
 
     private void registerTheGrave(QuestRegistration quest) {
@@ -435,8 +438,8 @@ public final class Q00126_TheNameOfEvil2 implements Script {
         talk.open(page);
     }
 
-    private static void listen(QuestClick click, QuestSound song, String page) {
-        click.player().tell(song.getEvent());
+    private static void listen(QuestClick click, String song, String page) {
+        click.player().tell(new SoundPlayed(song));
         click.open(page);
     }
 
@@ -464,7 +467,7 @@ public final class Q00126_TheNameOfEvil2 implements Script {
         }
 
         items.give(player, BONE_POWDER, 1);
-        player.tell(QuestSound.ETCSOUND_ELROKI_SONG_FULL.getEvent());
+        player.tell(new SoundPlayed("EtcSound.elcroki_song_full"));
         playTheAnimation(grave, player);
         return "32122-7.html";
     }

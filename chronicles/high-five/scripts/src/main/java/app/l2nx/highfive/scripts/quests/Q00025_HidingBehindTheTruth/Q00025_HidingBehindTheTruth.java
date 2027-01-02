@@ -30,7 +30,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.QuestSound;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestProgress;
@@ -92,6 +92,8 @@ public final class Q00025_HidingBehindTheTruth implements Script {
     private static final Duration STAY_OF_THE_PAWN = Duration.ofMinutes(2);
     private static final Duration STAY_OF_THE_COFFIN = Duration.ofSeconds(20);
     private static final Duration STAY_OF_THE_EMPTY_COFFIN = Duration.ofSeconds(3);
+    private static final String HORROR = "SkillSound5.horror_01";
+    private static final String CRY_OF_THE_MAID = "ChrSound.FDElf_Cry";
 
     private static final int SHOW_THE_DOLL = 1;
     private static final int REPLACE_THE_DOLL = 2;
@@ -309,7 +311,7 @@ public final class Q00025_HidingBehindTheTruth implements Script {
                 .atStep(ASK_THE_MAID, ASK_THE_MAID_AGAIN)
                 .run(click -> {
                     if (click.progress().get(CONTRACT_HANDED_OVER) != 0) {
-                        click.player().tell(QuestSound.SKILLSOUND_HORROR_1.getEvent());
+                        click.player().tell(new SoundPlayed(HORROR));
                         click.progress().advanceQuietlyTo(FIND_THE_DRESS);
                         click.open("31532-07.html");
                     }
@@ -318,7 +320,7 @@ public final class Q00025_HidingBehindTheTruth implements Script {
 
     private void registerTheDress(QuestRegistration quest) {
         quest.talk(MAID_OF_LIDIA).atStep(FIND_THE_DRESS, OPEN_THE_COFFIN).run(talk -> {
-            talk.player().tell(QuestSound.SKILLSOUND_HORROR_1.getEvent());
+            talk.player().tell(new SoundPlayed(HORROR));
             talk.open("31532-08.html");
         });
         quest.talk(TOMBSTONE).atStep(FIND_THE_DRESS, OPEN_THE_COFFIN).open("31531-01.html");
@@ -457,7 +459,7 @@ public final class Q00025_HidingBehindTheTruth implements Script {
             }
             progress.set(GEM_BOX_FOUND, 1);
         }
-        click.player().tell(QuestSound.AMDSOUND_HORROR_02.getEvent());
+        click.player().tell(new SoundPlayed("AmdSound.dd_horror_02"));
         click.open("31533-04.html");
     }
 
@@ -550,7 +552,7 @@ public final class Q00025_HidingBehindTheTruth implements Script {
             default -> {
                 // She wants to be left alone: who comes back waits from the beginning.
                 talk.progress().set(TIMES_WAITED, 0);
-                talk.player().tell(QuestSound.CHRSOUND_FDELF_CRY.getEvent());
+                talk.player().tell(new SoundPlayed(CRY_OF_THE_MAID));
                 talk.open("31532-10.html");
             }
         }
@@ -565,7 +567,7 @@ public final class Q00025_HidingBehindTheTruth implements Script {
         final int waited = progress.get(TIMES_WAITED);
         if (waited < PATIENCE_OF_THE_MAID) {
             progress.set(TIMES_WAITED, waited + 1);
-            click.player().tell(QuestSound.CHRSOUND_FDELF_CRY.getEvent());
+            click.player().tell(new SoundPlayed(CRY_OF_THE_MAID));
             click.open("31532-11.html");
         } else {
             progress.set(TALK_WITH_THE_MAID, READY_TO_TALK);

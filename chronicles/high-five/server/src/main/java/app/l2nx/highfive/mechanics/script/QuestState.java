@@ -25,6 +25,7 @@ package app.l2nx.highfive.mechanics.script;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.quest.view.QuestMarked;
 import java.util.Calendar;
@@ -47,6 +48,7 @@ public class QuestState {
     private static final String COND_VAR = "cond";
     private static final String RESTART_VAR = "restartTime";
     private static final String MEMO_VAR = "memoState";
+    private static final String FINISHED = "ItemSound.quest_finish";
     private static final int RESET_HOUR = 6;
     private static final int RESET_MINUTES = 30;
 
@@ -452,7 +454,7 @@ public class QuestState {
 
         set(COND_VAR, String.valueOf(value));
         if (playQuestMiddle) {
-            player.tell(QuestSound.ITEMSOUND_QUEST_MIDDLE.getEvent());
+            player.tell(new SoundPlayed("ItemSound.quest_middle"));
         }
     }
 
@@ -483,7 +485,7 @@ public class QuestState {
         if (isCreated() && !getQuest().isCustomQuest()) {
             set(COND_VAR, "1");
             setState(State.STARTED);
-            player.tell(QuestSound.ITEMSOUND_QUEST_ACCEPT.getEvent());
+            player.tell(new SoundPlayed("ItemSound.quest_accept"));
         }
     }
 
@@ -524,7 +526,7 @@ public class QuestState {
     public void exitQuest(QuestType type, boolean playExitQuest) {
         exitQuest(type);
         if (playExitQuest) {
-            player.tell(QuestSound.ITEMSOUND_QUEST_FINISH.getEvent());
+            player.tell(new SoundPlayed(FINISHED));
         }
     }
 
@@ -567,7 +569,7 @@ public class QuestState {
     public void exitQuest(boolean repeatable, boolean playExitQuest) {
         exitQuest(repeatable);
         if (playExitQuest) {
-            player.tell(QuestSound.ITEMSOUND_QUEST_FINISH.getEvent());
+            player.tell(new SoundPlayed(FINISHED));
         }
     }
 

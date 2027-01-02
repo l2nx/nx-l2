@@ -26,12 +26,12 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
-import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.siege.manor.Seed;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -71,7 +71,7 @@ public class Sow extends AbstractEffect {
 
         final MessageShownBuilder sm;
         if (calcSuccess(player, target, seed)) {
-            player.tell(QuestSound.ITEMSOUND_QUEST_ITEMGET.getEvent());
+            player.tell(new SoundPlayed("ItemSound.quest_itemget"));
             target.setSeeded(player);
             sm = MessageShown.builder(MessageKey.THE_SEED_WAS_SUCCESSFULLY_SOWN);
         } else {

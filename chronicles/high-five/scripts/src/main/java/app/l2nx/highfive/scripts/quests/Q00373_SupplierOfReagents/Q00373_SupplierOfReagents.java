@@ -22,7 +22,7 @@ package app.l2nx.highfive.scripts.quests.Q00373_SupplierOfReagents;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.QuestSound;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestKill;
@@ -93,6 +93,7 @@ public final class Q00373_SupplierOfReagents implements Script {
     // Misc
     private static final int MIN_LEVEL = 57;
     private static final int NO_LIMIT = 0;
+    private static final String POURED_IN = "SkillSound5.liquid_mix_01";
 
     private static final int SUPPLY_REAGENTS = 1;
 
@@ -294,7 +295,7 @@ public final class Q00373_SupplierOfReagents implements Script {
 
         empty(click.progress());
         click.progress().set(INGREDIENT, ingredient.ordinal() + 1);
-        play(click.player(), QuestSound.SKILLSOUND_LIQUID_MIX);
+        play(click.player(), POURED_IN);
         click.open(ingredient.page);
     }
 
@@ -305,7 +306,7 @@ public final class Q00373_SupplierOfReagents implements Script {
             click.open("31149-17.html");
         } else if (items.has(player, catalyst.item)) {
             click.progress().set(CATALYST, catalyst.ordinal() + 1);
-            play(player, QuestSound.SKILLSOUND_LIQUID_MIX);
+            play(player, POURED_IN);
             click.open(catalyst.page);
         } else {
             // Without a catalyst what is in the urn is lost.
@@ -335,13 +336,13 @@ public final class Q00373_SupplierOfReagents implements Script {
             fail(click, "31149-45.html");
         } else {
             items.give(player, formula.reagent, formula == Formula.FOR_PURE_SILVER ? 1 : amount);
-            play(player, QuestSound.SKILLSOUND_LIQUID_SUCCESS);
+            play(player, "SkillSound5.liquid_success_01");
             click.open(formula.page);
         }
     }
 
     private static void fail(QuestClick click, String page) {
-        play(click.player(), QuestSound.SKILLSOUND_LIQUID_FAIL);
+        play(click.player(), "SkillSound5.liquid_fail_01");
         click.open(page);
     }
 
@@ -363,8 +364,8 @@ public final class Q00373_SupplierOfReagents implements Script {
         return Formula.of(ingredientIn(urn), catalystIn(urn));
     }
 
-    private static void play(Player player, QuestSound sound) {
-        player.tell(sound.getEvent());
+    private static void play(Player player, String sound) {
+        player.tell(new SoundPlayed(sound));
     }
 
     private void search(QuestKill kill, List<Find> finds) {

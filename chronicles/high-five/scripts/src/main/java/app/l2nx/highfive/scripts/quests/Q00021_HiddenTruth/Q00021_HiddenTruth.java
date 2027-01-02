@@ -25,7 +25,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.QuestSound;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestProgress;
@@ -159,7 +159,7 @@ public final class Q00021_HiddenTruth implements Script {
                 .atStep(FOLLOW_THE_PAGE)
                 .open();
         quest.link(BROKEN_BOOKSHELF, "31526-03.html").atStep(FOLLOW_THE_PAGE).run(click -> {
-            click.player().tell(QuestSound.ITEMSOUND_ARMOR_CLOTH.getEvent());
+            click.player().tell(new SoundPlayed("ItemSound.item_drop_equip_armor_cloth"));
             click.open("31526-03.html");
         });
         quest.link(BROKEN_BOOKSHELF, "31526-04.html", "31526-05.html", "31526-06.html")
@@ -195,7 +195,7 @@ public final class Q00021_HiddenTruth implements Script {
 
     private void wakeTheGhost(QuestClick click) {
         final CalledNpc called = ghosts.of(click.npc());
-        click.player().tell(QuestSound.SKILLSOUND_HORROR_2.getEvent());
+        click.player().tell(new SoundPlayed("SkillSound5.horror_02"));
         if (called.isThere()) {
             click.open("31523-04.html");
             return;
@@ -248,7 +248,7 @@ public final class Q00021_HiddenTruth implements Script {
 
     private void frighten(Sight sight) {
         if (sight.seen() instanceof Player player) {
-            player.tell(QuestSound.HORROR_01.getEvent());
+            player.tell(new SoundPlayed("horror_01"));
         }
     }
 
@@ -276,7 +276,7 @@ public final class Q00021_HiddenTruth implements Script {
             return false;
         }
 
-        player.tell(QuestSound.AMDSOUND_ED_CHIMES.getEvent());
+        player.tell(new SoundPlayed("AmdSound.ed_chimes_05"));
         progress.advanceQuietlyTo(TAKE_THE_CROSS);
         return true;
     }

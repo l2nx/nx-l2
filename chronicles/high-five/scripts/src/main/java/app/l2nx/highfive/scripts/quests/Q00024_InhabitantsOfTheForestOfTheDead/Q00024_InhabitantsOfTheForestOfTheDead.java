@@ -23,7 +23,7 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.QuestSound;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestKill;
@@ -116,7 +116,7 @@ public final class Q00024_InhabitantsOfTheForestOfTheDead implements Script {
         quest.giveAgain(items, DORIAN, FLOWER_BOUQUET, LAY_THE_FLOWERS);
         quest.talk(DORIAN).atStep(LAY_THE_FLOWERS).open("31389-04.html");
         quest.talk(TOMBSTONE).atStep(LAY_THE_FLOWERS).run(talk -> {
-            talk.player().tell(QuestSound.AMDSOUND_WIND_LOOT.getEvent());
+            talk.player().tell(new SoundPlayed("AmdSound.d_wind_loot_02"));
             talk.open("31531-01.html");
         });
         quest.link(TOMBSTONE, "31531-02.html").atStep(LAY_THE_FLOWERS).run(click -> {
@@ -153,7 +153,7 @@ public final class Q00024_InhabitantsOfTheForestOfTheDead implements Script {
         quest.talk(DORIAN).atStep(TELL_DORIAN).open("31389-15.html");
         quest.link(DORIAN, "31389-16.html", "31389-17.html").atStep(TELL_DORIAN).open();
         quest.link(DORIAN, "31389-18.html").atStep(TELL_DORIAN).run(click -> {
-            click.player().tell(QuestSound.INTERFACESOUND_CHARSTAT_OPEN.getEvent());
+            click.player().tell(new SoundPlayed("InterfaceSound.charstat_open_01"));
             click.open("31389-18.html");
         });
         quest.link(DORIAN, "31389-19.html").atStep(TELL_DORIAN).run(click -> {

@@ -25,8 +25,8 @@ package app.l2nx.highfive.scripts.quests.Q00193_SevenSignsDyingMessage;
 
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.message.view.Movie;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestKill;
 import app.l2nx.highfive.quest.QuestRegistration;
@@ -176,7 +176,7 @@ public final class Q00193_SevenSignsDyingMessage implements Script {
     }
 
     private void leaveTheSculpture(QuestKill kill) {
-        kill.player().tell(QuestSound.ITEMSOUND_QUEST_FINISH.getEvent());
+        kill.player().tell(new SoundPlayed("ItemSound.quest_finish"));
         kill.progress().advanceQuietlyTo(TALK_ABOUT_THE_ATTACK);
         fight.sayGoodbye(kill);
     }

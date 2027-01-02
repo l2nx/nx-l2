@@ -33,10 +33,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.Replication;
@@ -256,7 +256,7 @@ class SavingSantaTest {
 
             assertThat(bag.content()).isEqualTo(before);
             verify(messages).show(player, refusal);
-            verify(player, times(2)).tell(QuestSound.ITEMSOUND_QUEST_MIDDLE.getEvent());
+            verify(player, times(2)).tell(new SoundPlayed("ItemSound.quest_middle"));
         }
     }
 

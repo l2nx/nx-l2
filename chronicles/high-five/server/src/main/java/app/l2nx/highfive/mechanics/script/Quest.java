@@ -3125,15 +3125,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     }
 
     /**
-     * Plays a sound to the player.
-     * @param player who hears it
-     * @param sound the {@link QuestSound} object of the sound to play
-     */
-    public static void playSound(Player player, QuestSound sound) {
-        player.tell(sound.getEvent());
-    }
-
-    /**
      * Add EXP and SP as quest reward.
      * @param player the player whom to reward with the EXP/SP
      * @param exp the amount of EXP to give to the player

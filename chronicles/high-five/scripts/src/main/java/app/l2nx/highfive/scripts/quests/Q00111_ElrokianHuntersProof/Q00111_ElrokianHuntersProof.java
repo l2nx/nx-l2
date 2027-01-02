@@ -21,7 +21,7 @@ package app.l2nx.highfive.scripts.quests.Q00111_ElrokianHuntersProof;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.QuestSound;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestKill;
@@ -324,7 +324,7 @@ public final class Q00111_ElrokianHuntersProof implements Script {
     }
 
     private static void playTheSong(Player player) {
-        player.tell(QuestSound.ETCSOUND_ELROKI_SONG_FULL.getEvent());
+        player.tell(new SoundPlayed("EtcSound.elcroki_song_full"));
     }
 
     private void makeTheTrap(QuestTalk talk) {

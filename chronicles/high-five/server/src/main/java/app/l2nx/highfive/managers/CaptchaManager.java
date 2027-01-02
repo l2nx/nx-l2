@@ -43,9 +43,9 @@ import app.l2nx.highfive.mechanics.captcha.ImageData;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
-import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.partition.BackgroundTasks;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -206,8 +206,7 @@ public class CaptchaManager {
 
         html.setHtml(sb.toString());
         player.showHtml(html);
-        QuestSound soundToPlay = QuestSound.SKILLSOUND_HORROR_1;
-        player.tell(soundToPlay.getEvent());
+        player.tell(new SoundPlayed("SkillSound5.horror_01"));
     }
 
     public void punishmentWindow(Player player) {
@@ -298,8 +297,7 @@ public class CaptchaManager {
                 player.stopMove(null);
                 player.teleToLocation(TeleportWhereType.TOWN);
                 punishmentWindow(player);
-                QuestSound soundForTeleport = QuestSound.ITEMSOUND_QUEST_GIVEUP;
-                player.tell(soundForTeleport.getEvent());
+                player.tell(new SoundPlayed("ItemSound.quest_giveup"));
                 tellTheGameMasters(player.getName() + " has been teleported.");
                 log.warn("{}[TELEPORT] Wrong Captcha maybe boting?", player);
                 break;
@@ -315,8 +313,7 @@ public class CaptchaManager {
             }
             case JAIL: {
                 applyJailPunishment(player);
-                QuestSound soundForJail = QuestSound.ETCSOUND_ELROKI_SONG_FULL;
-                player.tell(soundForJail.getEvent());
+                player.tell(new SoundPlayed("EtcSound.elcroki_song_full"));
                 tellTheGameMasters(player.getName() + " has been jailed.");
                 log.warn("{}[JAIL] Wrong Captcha maybe boting?", player);
                 break;
@@ -405,13 +402,13 @@ public class CaptchaManager {
                         .build());
                 validationWindow(player);
 
-                player.tell(QuestSound.ITEMSOUND_BROKEN_KEY.getEvent());
+                player.tell(new SoundPlayed("ItemSound2.broken_key"));
             }
         } else {
             player.tell(ServerText.CAPTCHA_PASSED);
             endCheck(player);
 
-            player.tell(QuestSound.ITEMSOUND_SOW_SUCCESS.getEvent());
+            player.tell(new SoundPlayed("ItemSound3.sys_sow_success"));
         }
     }
 

@@ -21,7 +21,7 @@ package app.l2nx.highfive.scripts.quests.Q00115_TheOtherSideOfTruth;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.QuestSound;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestProgress;
@@ -123,7 +123,7 @@ public final class Q00115_TheOtherSideOfTruth implements Script {
                 .open();
         quest.link(RAFFORTY, "32020-15.html").atStep(SUDDEN_OFFER).run(click -> {
             click.progress().advanceTo(MOMENTARY_WAIT);
-            click.player().tell(QuestSound.AMBSOUND_WINGFLAP.getEvent());
+            click.player().tell(new SoundPlayed("AmbSound.t_wingflap_04"));
             click.open("32020-15.html");
         });
 
@@ -294,7 +294,7 @@ public final class Q00115_TheOtherSideOfTruth implements Script {
         }
 
         click.progress().advanceTo(SEARCH_FOR_THE_TABLET);
-        click.player().tell(QuestSound.AMBSOUND_THUNDER.getEvent());
+        click.player().tell(new SoundPlayed("AmbSound.thunder_02"));
         click.open(request);
     }
 

@@ -25,7 +25,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.QuestSound;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestProgress;
@@ -173,11 +173,11 @@ public final class Q00023_LidiasHeart implements Script {
                 .atStep(EMPTY_THE_CHEST)
                 .run(click -> takeFromTheChest(click, LIDIAS_HAIRPIN, "31526-06.html"));
         quest.link(BROKEN_BOOKSHELF, "31526-08.html").atStep(EMPTY_THE_CHEST).run(click -> {
-            click.player().tell(QuestSound.ITEMSOUND_ARMOR_LEATHER.getEvent());
+            click.player().tell(new SoundPlayed("ItemSound.itemdrop_armor_leather"));
             click.open("31526-08.html");
         });
         quest.link(BROKEN_BOOKSHELF, "31526-10.html").atStep(EMPTY_THE_CHEST).run(click -> {
-            click.player().tell(QuestSound.AMBSOUND_EG_DRON.getEvent());
+            click.player().tell(new SoundPlayed("AmbSound.eg_dron_02"));
             click.open("31526-10.html");
         });
         quest.link(BROKEN_BOOKSHELF, "31526-11.html")
@@ -219,7 +219,7 @@ public final class Q00023_LidiasHeart implements Script {
         quest.link(HIGH_PRIEST_INNOCENTIN, "31328-19.html")
                 .atStep(RETURN_TO_INNOCENTIN, READ_THE_DIARY)
                 .run(click -> {
-                    click.player().tell(QuestSound.AMBSOUND_MT_CREAK.getEvent());
+                    click.player().tell(new SoundPlayed("AmbSound.mt_creak01"));
                     click.open("31328-19.html");
                 });
         quest.link(HIGH_PRIEST_INNOCENTIN, "31328-20.html")
@@ -251,7 +251,7 @@ public final class Q00023_LidiasHeart implements Script {
         quest.link(GHOST_OF_VON_HELLMANN, "31524-02.html")
                 .atStep(GIVE_THE_DIARY_TO_THE_GHOST)
                 .run(click -> {
-                    click.player().tell(QuestSound.CHRSOUND_MHFIGHTER_CRY.getEvent());
+                    click.player().tell(new SoundPlayed("ChrSound.MHFighter_cry"));
                     click.open("31524-02.html");
                 });
         quest.link(GHOST_OF_VON_HELLMANN, "31524-03.html")
@@ -324,7 +324,7 @@ public final class Q00023_LidiasHeart implements Script {
     }
 
     private void callTheGhost(QuestClick click) {
-        click.player().tell(QuestSound.SKILLSOUND_HORROR_02.getEvent());
+        click.player().tell(new SoundPlayed("SkillSound5.horror_02"));
         final CalledNpc called = ghosts.of(click.npc());
         if (called.isThere()) {
             click.open("31523-03.html");
@@ -343,7 +343,7 @@ public final class Q00023_LidiasHeart implements Script {
         if (items.has(player, SILVER_KEY)) {
             items.give(player, SILVER_SPEAR, 1);
             items.takeAll(player, SILVER_KEY);
-            player.tell(QuestSound.ITEMSOUND_WEAPON_SPEAR.getEvent());
+            player.tell(new SoundPlayed("ItemSound.itemdrop_weapon_spear"));
             click.progress().advanceQuietlyTo(TAKE_THE_SPEAR_TO_VIOLET);
             click.open("31530-02.html");
         }

@@ -24,7 +24,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.event.EventRegistration;
 import app.l2nx.highfive.event.Events;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.QuestSound;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
@@ -104,7 +104,7 @@ public final class HeavyMedal implements Script {
             items.takeAll(player, TOKENS.get(level - 1).itemId());
         }
         items.give(player, next.itemId(), 1);
-        player.tell(QuestSound.ITEMSOUND_QUEST_ITEMGET.getEvent());
+        player.tell(new SoundPlayed("ItemSound.quest_itemget"));
         click.open("31229-" + side + "-" + (level + 1) + ".htm");
     }
 

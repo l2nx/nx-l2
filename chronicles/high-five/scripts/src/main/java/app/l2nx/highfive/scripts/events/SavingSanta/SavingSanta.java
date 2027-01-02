@@ -37,10 +37,10 @@ import app.l2nx.highfive.event.EventRegistration;
 import app.l2nx.highfive.event.Events;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.script.AccountValues;
 import app.l2nx.highfive.script.CharacterValue;
@@ -318,7 +318,7 @@ public final class SavingSanta implements Script {
 
     private void sell(Click click, Offer offer) {
         final Player player = click.player();
-        player.tell(QuestSound.ITEMSOUND_QUEST_MIDDLE.getEvent());
+        player.tell(new SoundPlayed("ItemSound.quest_middle"));
         final List<ItemHolder> cost = offer.cost().stream()
                 .map(part -> item(part.itemId(), part.count()))
                 .toList();

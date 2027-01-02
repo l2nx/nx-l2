@@ -25,7 +25,7 @@ package app.l2nx.highfive.scripts.quests.Q00197_SevenSignsTheSacredBookOfSeal;
 
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.QuestSound;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestKill;
 import app.l2nx.highfive.quest.QuestRegistration;
@@ -163,7 +163,7 @@ public final class Q00197_SevenSignsTheSacredBookOfSeal implements Script {
     }
 
     private void leaveTheSculpture(QuestKill kill) {
-        kill.player().tell(QuestSound.ITEMSOUND_QUEST_FINISH.getEvent());
+        kill.player().tell(new SoundPlayed("ItemSound.quest_finish"));
         kill.progress().advanceQuietlyTo(HEAR_THE_ANSWER);
         fight.sayGoodbye(kill);
     }

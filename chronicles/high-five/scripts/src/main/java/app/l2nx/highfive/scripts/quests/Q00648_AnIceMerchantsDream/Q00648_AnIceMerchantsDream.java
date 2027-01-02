@@ -23,7 +23,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.QuestSound;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestKill;
@@ -231,7 +231,7 @@ public final class Q00648_AnIceMerchantsDream implements Script {
                 return;
             }
             click.progress().set(IN_WORK, 1);
-            click.player().tell(QuestSound.ITEMSOUND_BROKEN_KEY.getEvent());
+            click.player().tell(new SoundPlayed("ItemSound2.broken_key"));
         }
         click.open(page);
     }
@@ -245,10 +245,10 @@ public final class Q00648_AnIceMerchantsDream implements Script {
         click.progress().set(IN_WORK, 0);
         if (ClockBridge.random().nextInt(ONE_WORK_SUCCEEDS_IN) == 0) {
             items.give(click.player(), BLACK_ICE_CRYSTAL, 1);
-            click.player().tell(QuestSound.ITEMSOUND_ENCHANT_SUCCESS.getEvent());
+            click.player().tell(new SoundPlayed("ItemSound3.sys_enchant_success"));
             click.open("32023-07.html");
         } else {
-            click.player().tell(QuestSound.ITEMSOUND_ENCHANT_FAILED.getEvent());
+            click.player().tell(new SoundPlayed("ItemSound3.sys_enchant_failed"));
             click.open("32023-08.html");
         }
     }

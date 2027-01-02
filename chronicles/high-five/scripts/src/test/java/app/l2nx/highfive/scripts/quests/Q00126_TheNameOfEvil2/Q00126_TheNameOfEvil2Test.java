@@ -19,7 +19,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.replication.Replication;
@@ -90,11 +90,11 @@ class Q00126_TheNameOfEvil2Test {
 
     @ParameterizedTest(name = "the pillar {0}")
     @CsvSource({
-        "32119, 2, ETCSOUND_ELROKI_SONG_1ST",
-        "32120, 5, ETCSOUND_ELROKI_SONG_2ND",
-        "32121, 8, ETCSOUND_ELROKI_SONG_3RD"
+        "32119, 2, EtcSound.elcroki_song_1st",
+        "32120, 5, EtcSound.elcroki_song_2nd",
+        "32121, 8, EtcSound.elcroki_song_3rd"
     })
-    void pillar_shouldAnswerInThreeSteps_andSingItsVerse(int pillar, int step, QuestSound verse) {
+    void pillar_shouldAnswerInThreeSteps_andSingItsVerse(int pillar, int step, String verse) {
         startedAt(step);
 
         play.talk(player, pillar);
@@ -113,7 +113,7 @@ class Q00126_TheNameOfEvil2Test {
                 .containsExactly(Stream.of("2", "3", "4", "4a", "5", "5a", "5b")
                         .map(page -> pillar + "-" + page + ".html")
                         .toArray(String[]::new));
-        verify(player, times(2)).tell(verse.getEvent());
+        verify(player, times(2)).tell(new SoundPlayed(verse));
     }
 
     @Test

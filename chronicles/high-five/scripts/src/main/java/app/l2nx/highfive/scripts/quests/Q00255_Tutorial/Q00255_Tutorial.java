@@ -40,7 +40,6 @@ import app.l2nx.highfive.html.TutorialLinkFollowed;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.loot.Drops;
 import app.l2nx.highfive.loot.ItemPickedUp;
-import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.message.view.VoicePlayed;
@@ -901,7 +900,7 @@ public final class Q00255_Tutorial implements Script {
     }
 
     private static void playTheSoundOfAMark(Player player) {
-        player.tell(QuestSound.ITEMSOUND_QUEST_TUTORIAL.getEvent());
+        player.tell(new SoundPlayed("ItemSound.quest_tutorial"));
     }
 
     private static void speak(Player player, String voice) {

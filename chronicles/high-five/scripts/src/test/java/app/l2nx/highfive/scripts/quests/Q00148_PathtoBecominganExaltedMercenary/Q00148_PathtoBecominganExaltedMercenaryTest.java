@@ -13,7 +13,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.mechanics.script.QuestSound;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -130,6 +130,6 @@ class Q00148_PathtoBecominganExaltedMercenaryTest {
 
         play.talk(player, FIRST_CAPTAIN);
 
-        verify(player, never()).tell(QuestSound.ITEMSOUND_QUEST_FINISH.getEvent());
+        verify(player, never()).tell(new SoundPlayed("ItemSound.quest_finish"));
     }
 }

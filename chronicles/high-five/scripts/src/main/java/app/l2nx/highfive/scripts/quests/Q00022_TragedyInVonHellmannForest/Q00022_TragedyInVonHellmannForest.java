@@ -29,7 +29,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.QuestSound;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestKill;
@@ -161,7 +161,7 @@ public final class Q00022_TragedyInVonHellmannForest implements Script {
         registerTheAdventurer(quest);
 
         quest.talk(WELL).atStep(FIGHT_THE_SOUL).run(talk -> {
-            talk.player().tell(QuestSound.AMBSOUND_HORROR_01.getEvent());
+            talk.player().tell(new SoundPlayed("AmbSound.dd_horror_01"));
             talk.open("31527-01.html");
         });
         quest.link(WELL, "31527-02.html").atStep(FIGHT_THE_SOUL).run(this::disturbTheWell);
@@ -200,7 +200,7 @@ public final class Q00022_TragedyInVonHellmannForest implements Script {
         quest.talk(TIFAREN).atStep(REPORT_TO_INNOCENTIN).open("31334-18.html");
 
         quest.talk(GHOST_OF_PRIEST).atAnyStep().run(talk -> {
-            talk.player().tell(QuestSound.AMBSOUND_HORROR_15.getEvent());
+            talk.player().tell(new SoundPlayed("AmbSound.d_horror_15"));
             talk.open(hasCalled(talk.player(), talk.npc()) ? "31528-01.html" : "31528-03.html");
         });
         quest.link(GHOST_OF_PRIEST, "31528-02.html", "31528-05.html", "31528-06.html", "31528-07.html")
@@ -208,7 +208,7 @@ public final class Q00022_TragedyInVonHellmannForest implements Script {
                 .open();
         quest.link(GHOST_OF_PRIEST, "31528-04.html").atStep(HEAR_THE_PRIEST).run(click -> {
             if (hasCalled(click.player(), click.npc())) {
-                click.player().tell(QuestSound.AMBSOUND_HORROR_03.getEvent());
+                click.player().tell(new SoundPlayed("AmbSound.d_horror_03"));
                 click.open("31528-04.html");
             }
         });
@@ -450,7 +450,7 @@ public final class Q00022_TragedyInVonHellmannForest implements Script {
         stay.after(WORK_AT_THE_GATE, () -> gates.of(soul).open = true);
         stay.after(STAY_OF_A_CALLED_NPC, () -> spawns.despawn(soul));
         ai.attack(soul, click.player());
-        click.player().tell(QuestSound.SKILLSOUND_ANTARAS_FEAR.getEvent());
+        click.player().tell(new SoundPlayed("SkillSound3.antaras_fear"));
         click.open("31527-02.html");
     }
 
