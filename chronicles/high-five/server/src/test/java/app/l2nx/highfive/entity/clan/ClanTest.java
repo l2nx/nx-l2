@@ -24,6 +24,7 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clan.ClanGrowth;
+import app.l2nx.highfive.clan.ClanMembershipChanged;
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clan.ClanSettings;
 import app.l2nx.highfive.clan.ClanSkillGrants;
@@ -50,6 +51,7 @@ import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.ChangedState;
@@ -587,11 +589,14 @@ class ClanTest {
                     .when(persistence)
                     .applyToCharacter(anyInt(), any(), any());
 
-            WorldLoopExtension.runInPass(() -> {
-                restored.removeClanMember(20, PENALTY_ENDS_AT);
-                restored.removeClanMember(30, PENALTY_ENDS_AT);
-            });
+            try (MockedStatic<DomainEvents> events = mockStatic(DomainEvents.class)) {
+                WorldLoopExtension.runInPass(() -> {
+                    restored.removeClanMember(20, PENALTY_ENDS_AT);
+                    restored.removeClanMember(30, PENALTY_ENDS_AT);
+                });
 
+                events.verify(() -> DomainEvents.publish(new ClanMembershipChanged(online)));
+            }
             verify(online).setClanJoinExpiryTime(expected);
             verify(characters).removeFromClan(30, expected == 0 ? null : Instant.ofEpochMilli(expected), null);
         }

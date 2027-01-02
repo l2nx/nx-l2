@@ -27,6 +27,8 @@ log, and that is two columns.
 | --- | --- |
 | `int territoryOf(Player player)` | 81 to 89, 0 for who does not fight: `getRegisteredTerritoryId` |
 | `List<Player> fighters()` | everybody in the game who fights, each once: the clans with a castle, the registered clans, the mercenaries; only whose `territoryOf` is not 0 |
+| `List<Player> everybodyInTheGame()` | also who fights no more, or never did |
+| `List<Npc> standingNpcs(int territory)` | the NPCs of the territory that have come and have not fallen |
 | `List<Player> victors(Creature killer, int beaten)` | who gets the credit when somebody or something of the territory `beaten` falls: of the party of the player behind the killer, everyone within 2,000 of the killer (`LocationUtil.checkIfInRange`, without the height); without a party that player, at any distance from a servitor. Each of them fights for another territory than the beaten one |
 | `boolean isVictory(Creature killer, Player fallen)` | whether the fall of a player counts (§5) |
 | `void givePoint(Player player, WarPoint point)` | one point of this kind for the territory the player fights for |
@@ -41,10 +43,13 @@ log, and that is two columns.
   begins too, and one whose end the server missed ends without having begun.
 - `announceToParticipants` sends the line to all in one pass, as every line for a crowd, to each once in whatever way they take part. The experience goes to the fighters in turns: a piece of `MassWork` (`Kind.CROWD`) for each, before they die or
   leave at the latest.
+- `standingNpcs(int territoryId)`: those of the town, the fort and the castle that have come and have not fallen.
 - `givePoint(Player, WarPoint)` takes the place of `giveTWPoint(Player, int, int)` with its numbers 1 to 6 and of `giveTWQuestPoint`. Two uses are not of the script: `TerritoryWard.activate` gives the point for a ward of another territory than
   that of the carrier, and the count of the minutes one to each who fights.
 - `isEnemyField(Player, int residenceId)`: a war is on, and the player fights for another territory than that of the castle or the fort. Asked for a ward, a catapult and a Supplies Safe.
 - The constant with the name of the script goes, and so does the question to `ScriptManager`.
+
+**`clan.ClanMembershipChanged(Player player)`** is a `WorldFact`: a player in the game has joined a clan or is a member of theirs no more, by leaving, by expulsion or by its end.
 
 **`WorldLoader`** calls `takeUp()` right after the old scripts are loaded, before `scripts.start()`: the moment at which the old script called it. `takeUp` logs the date of the war, which the script logged.
 
@@ -95,7 +100,10 @@ Everything else exists: `on.npc(..).attack`, `.kill`, `.skillSeen`, `on.players(
 | 88 Rune | `Q00724_ForTheSakeOfTheTerritoryRune` | 724 | 36506 | 36550 | 36552 | 36555 | 36598 | 36551, 36553, 36554 | `.._RUNE_..` |
 | 89 Schuttgart | `Q00725_ForTheSakeOfTheTerritorySchuttgart` | 725 | 36507 | 36556 | 36558 | 36561 | 36599 | 36557, 36559, 36560 | `.._SCHUTTGART_..` |
 
-The catapult, the religious and the economic leader and one kind of guard stand in the fort of each territory. A military leader, a Supplies Safe and more guards stand only in the castle of Rune (`Territories.xml`); the script hears of all of them all the same.
+The catapult, the religious and the economic leader and one kind of guard stand in the fort of each territory, a military leader and a Supplies Safe in the castle (`Territories.xml`): the journal of the client names all five as goals in each
+territory. Both stand where an attacker is who has broken the outer gate: the leader behind that gate, the safe before the next one. Only the castle of Rune has guards beside them.
+
+> 🤖 Machine decision, 2027-01-02: the places of the military leader and the safe in the eight castles other than Rune follow the ones in Rune: behind the outer gate and before the inner one. The client names no places. Not validated by a human.
 
 The catapults and the Supplies Safes are NPCs of the type `TerritoryStructure`, a `Monster` with a rule of damage: only who fights for another territory hurts them, by a blow, a skill or a servitor, and only while a war is on. A lethal strike asks that rule as every blow does (`Lethal`), and a game master whose `//kill` it refuses is told so, for a ward too. They open no page (`talkable="false"`) and take the multipliers of a monster (`l2nx.npc.multipliers.monster`).
 
@@ -116,7 +124,7 @@ The catapults and the Supplies Safes are NPCs of the type `TerritoryStructure`, 
 | `Q00734_PierceThroughAShield` | 734 | Paladin, Dark Avenger, Temple Knight, Shillien Knight | 10 to 15 | `YOU_HAVE_DEFEATED_S2_OF_S1_KNIGHTS` | `YOU_WEAKENED_THE_ENEMY_S_DEFENSE` |
 | `Q00735_MakeSpearsDull` | 735 | Gladiator, Warlord, Treasure Hunter, Hawkeye, Swordsinger, Plains Walker, Silver Ranger, Bladedancer, Abyss Walker, Phantom Ranger, Destroyer, Tyrant, Bounty Hunter, Berserker, both Soulbreakers, Arbalester, Inspector | 15 to 20 | `YOU_HAVE_DEFEATED_S2_OF_S1_WARRIORS_AND_ROGUES` | `YOU_WEAKENED_THE_ENEMY_S_ATTACK` |
 | `Q00736_WeakenTheMagic` | 736 | Sorcerer, Necromancer, Warlock, Spellsinger, Elemental Summoner, Spellhowler, Phantom Summoner | 10 to 15 | `YOU_HAVE_DEFEATED_S2_OF_S1_ENEMIES` | `YOU_WEAKENED_THE_ENEMY_S_MAGIC` |
-| `Q00737_DenyBlessings` | 737 | Bishop, Prophet, Elder, Shillien Elder, Warcryer | 3 to 8 | `YOU_HAVE_DEFEATED_S2_OF_S1_HEALERS_AND_BUFFERS` | `YOU_WEAKENED_THE_ENEMY_S_ATTACK` |
+| `Q00737_DenyBlessings` | 737 | Bishop, Prophet, Elder, Shillien Elder, Warcryer | 3 to 8 | `YOU_HAVE_DEFEATED_S2_OF_S1_HEALERS_AND_BUFFERS` | `YOU_HAVE_WEAKENED_THE_ENEMY_S_SUPPORT` |
 | `Q00738_DestroyKeyTargets` | 738 | Overlord, Warsmith | 3 to 8 | `YOU_HAVE_DEFEATED_S2_OF_S1_WARSMITHS_AND_OVERLORDS` | `YOU_DESTROYED_THE_ENEMY_S_PROFESSIONALS` |
 
 These are all 36 second classes, each once (`PlayerClass.equalsOrChildOf`). All lines stand on the screen for 10 seconds.
@@ -128,20 +136,22 @@ The names of the quests are stored with the characters and never change. The row
 **It begins** (`TerritoryWarBegan`). The script takes `wars.fighters()` in one pass and gives each its quest in a piece of its own (`on.runInTurn(hook, fighter, ..)`): `startForNow` of the quest of the territory the fighter fights for at that
 moment, nothing for who no longer does. The client shows the quest in its log and marks it. Nothing is said, no sound is played.
 
-**Who enters the game** while a war is on gets the same, also after a restart.
+**Who enters the game** while a war is on gets the same, also after a restart, and the quests to protect what has been struck in that territory and still stands.
 
-**It ends** (`TerritoryWarEnded`). The fighters of that moment again, each in a piece: those of the nine quests for a territory and of the five to protect something that are started end by `finishQuietly`. They bring nothing by themselves: the
+**Who joins or leaves a clan** in a war (`ClanMembershipChanged`): the nine quests for a territory and the five to protect something end, and the player gets those of the side they are on now, as at an entry. The hunts stay.
+
+**It ends** (`TerritoryWarEnded`). Everybody in the game, each in a piece, since who has such a quest may fight no more, for example with a subclass below level 40: those of the nine quests for a territory and of the five to protect something that are started end by `finishQuietly`. They bring nothing by themselves: the
 badges are paid by the Territory Managers, for the points. A hunt goes on: its number of enemies waits for the next war.
 
 **A hunt can be given up** in the log of the client, so that it takes no place there among the quests a character may have. The number drawn and the count stay with the character, and the next enemy of that class brings the hunt back with both. The quests that end with the war are not given up: the client is told that they go on.
 
 | Who | Has |
 | --- | --- |
-| leaves the game and comes back in the war | the quest of the territory again; no quest to protect something, until the next NPC is struck; the hunts as they were |
+| leaves the game and comes back in the war | the quest of the territory and those to protect what is under attack; the hunts as they were |
 | leaves the game and comes back after the war | the hunts |
 | gives a hunt up | the hunt again with the next enemy of its class, with its numbers |
-| leaves the clan or the registered side in the war | no new quest, no point and no enemy from then on. The quests in the log stay until this player leaves the game or fights in the next war |
-| joins a clan that fights in the war | points and enemies at once, the quest of the territory with the next entry into the game |
+| leaves the clan or the registered side in the war | no point and no enemy from then on. Who leaves the clan loses the quests of its side at once, anybody else at the end of the war. The hunts stay |
+| joins a clan that fights in the war | points, enemies, the quest of the territory and those to protect what is under attack, at once |
 
 **A restart in a war.** What is stored: the hunts, their numbers, the points, the day of a reward, the fallen NPCs of each territory and its broken catapult. `takeUp` goes on with the war a second after the start and tells `TerritoryWarBegan`.
 The NPCs of the territories that had not fallen stand there anew and whole, so the first blow at each calls its fighters again. One that had fallen, the catapult as well as a leader, a Supplies Safe or a guard, does not come back in this war.
@@ -177,7 +187,7 @@ The day is the year times 1,000 plus the day of the year, by `ClockBridge.wallCl
 ## 6. An NPC of a territory
 
 **The first blow** in its life that hurts it, by a player or a servitor, at one of the five protected kinds, told while the war is on and the NPC stands: every fighter of its territory (`wars.fighters()` with this `territoryOf`) gets the quest to protect it, `startForNow`, each in a piece of its own; nothing
-for who has it already. Who begins to fight for the territory after the blow is not called. Nothing is said. `ScriptState` on the NPC remembers the blow, so healing it and striking it again calls nobody.
+for who has it already. Who comes to the territory after the blow gets it then, as long as the NPC stands (§4). Nothing is said. `ScriptState` on the NPC remembers the blow, so healing it and striking it again calls nobody.
 
 **Its kill,** 2.5 seconds after the death as every kill a script hears of:
 
@@ -254,7 +264,7 @@ mocked `TerritoryWarManager`. The rules of the war are those of §9; what this d
 | `LethalTest` | a lethal strike asks the rule of its target |
 | `AdminKillTest` | `//kill` and the button of the menu strike, or tell of the refusal |
 | `NpcTemplateTypeTest`, `NpcMultipliersSettingsTest` | the structures of the territories open no page and count among the monsters |
-| `TerritoryWarQuestsTest` | **tables:** all nineteen names and numbers; each NPC with its row; every class of the second and third transfer in exactly one hunt. **Course:** each fighter in its turn; who leaves before the turn; the entry in a war and in peace; the end, also for who has changed the side; what stays of a hunt, also of one given up; a second war in one session. **Deaths:** every row of §5; level 60 and 61; the own side, a fallen one without a side, a killer of the own side or of none, alone and in a party that fights; a fallen one of the party of the killer; one that died just before, with `anti-feed`; a war that is over; an NPC, nobody and the fallen one itself as the killer; an NPC and a servitor that fall; the party near, far and of the own side; a servitor as the killer, with a member near it and far from its owner, who gets the enemy and no point; the fewest and the most of each draw; the last kill and the one before; the same day, midnight; the class at the death. **NPCs:** each of the five kinds calls its own territory only, in turns, once, also after it was healed; each row of the table of kills with the order of the calls; a blow that is told after the end, and a fall, which counts and opens no gate. **Outpost:** 847 meant for it, meant for another one, and another skill |
+| `TerritoryWarQuestsTest` | **tables:** all nineteen names and numbers; each NPC with its row; every class of the second and third transfer in exactly one hunt. **Course:** each fighter in its turn; who leaves before the turn; the entry in a war and in peace, and before and after a first blow; who joins and who leaves a clan; the end, also for who has changed the side or fights no more; what stays of a hunt, also of one given up; a second war in one session. **Deaths:** every row of §5; level 60 and 61; the own side, a fallen one without a side, a killer of the own side or of none, alone and in a party that fights; a fallen one of the party of the killer; one that died just before, with `anti-feed`; a war that is over; an NPC, nobody and the fallen one itself as the killer; an NPC and a servitor that fall; the party near, far and of the own side; a servitor as the killer, with a member near it and far from its owner, who gets the enemy and no point; the fewest and the most of each draw; the last kill and the one before; the same day, midnight; the class at the death. **NPCs:** each of the five kinds calls its own territory only, in turns, once, also after it was healed; each row of the table of kills with the order of the calls; a blow that is told after the end, and a fall, which counts and opens no gate. **Outpost:** 847 meant for it, meant for another one, and another skill |
 | `WarQuestStepsTest` | its cases of today: 147, 148 and 176 by deaths and catapults, now through the new script |
 | `QuestLogTest` | the case of the list that goes, goes with it |
 | `SiegeScenes`, `WarOfTheTerritories` | on the started server: two castles, a war at its hour, a catapult that only the enemy hurts, a real death, the end; and the begin, the first blow, the fall of a catapult and the end with 300 fighters in one place, no pass over 50 ms |
@@ -269,16 +279,17 @@ mocked `TerritoryWarManager`. The rules of the war are those of §9; what this d
 
 | When | In one pass | In turns |
 | --- | --- | --- |
-| a war begins or ends | the list of the fighters: one look at each online member of the clans that fight and at each mercenary | one piece for each fighter: a quest and three packets at the begin, fourteen looks into its quests at the end |
+| a war begins | the list of the fighters: one look at each online member of the clans that fight and at each mercenary | one piece for each fighter: a quest and three packets, and a look at the NPCs of its territory |
+| a war ends | the list of the players in the game | one piece for each: fourteen looks into its quests |
 | the first blow at a protected NPC, five times at most for a territory and a war | the same list, and which of them fight for the territory | one piece for each of them |
 | a catapult falls or a ward is captured | the line to all who are told, encoded once | the experience, one piece for each |
 | a player dies | a party of nine at most, with one look at three quests of the killer | |
 | another creature dies | one question: is it a player | |
-| a player enters the game | one question: is a war on | |
+| a player enters the game, or joins or leaves a clan | one question: is a war on; in one, a look at the NPCs of the territory | |
 
 Measured with 300 fighters around one catapult on the started server (`PassWatch`, the better of two runs): the longest pass of the begin took 13 ms, of the first blow 1.4 ms, of the fall 7 ms, of the end 17 ms.
 
-The old class walked over everybody online at the begin, at the end and at each first blow. Now only the fighters are asked, in the three moments above, and no death, kill or entry grows with the players online. Nothing runs by a timer.
+The old class walked over everybody online at the begin, at the end and at each first blow, in one pass. Now that is done at the end only, in turns, and no death, kill or entry grows with the players online. Nothing runs by a timer.
 
 ## 12. What goes
 

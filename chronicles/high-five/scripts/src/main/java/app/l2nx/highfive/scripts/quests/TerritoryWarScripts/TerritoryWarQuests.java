@@ -25,6 +25,7 @@ package app.l2nx.highfive.scripts.quests.TerritoryWarScripts;
 
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.clan.ClanMembershipChanged;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -203,7 +204,7 @@ public final class TerritoryWarQuests implements Script {
                     .fewest(3)
                     .most(8)
                     .lineOfAKill(NpcStringId.YOU_HAVE_DEFEATED_S2_OF_S1_HEALERS_AND_BUFFERS)
-                    .lineOfTheLast(NpcStringId.YOU_WEAKENED_THE_ENEMY_S_ATTACK)
+                    .lineOfTheLast(NpcStringId.YOU_HAVE_WEAKENED_THE_ENEMY_S_SUPPORT)
                     .enemies(CharacterValue.named("TerritoryWar", "enemies737"))
                     .slain(CharacterValue.named("TerritoryWar", "slain737"))
                     .rewardedOn(CharacterValue.named("TerritoryWar", "rewardedOn737"))
@@ -315,12 +316,16 @@ public final class TerritoryWarQuests implements Script {
         TERRITORIES.forEach(territory -> register(on, territory));
         PROTECTIONS.forEach(protection -> quests.defineForTheLog(protection.quest(), protection.questId()));
         HUNTS.forEach(hunt -> quests.defineAbandonable(hunt.quest(), hunt.questId()));
-        on.happened(TerritoryWarBegan.class, _ -> inTurns(on, "begin of the war", wars.fighters(), this::beginQuest));
-        on.happened(TerritoryWarEnded.class, _ -> inTurns(on, "end of the war", wars.fighters(), this::endQuests));
+        on.happened(TerritoryWarBegan.class, _ -> inTurns(on, "begin of the war", wars.fighters(), this::beginQuests));
+        // Whoever has one may fight no more at the end, such as with a subclass below the level of a fighter.
+        on.happened(
+                TerritoryWarEnded.class,
+                _ -> inTurns(on, "end of the war", wars.everybodyInTheGame(), this::endQuests));
+        on.happened(ClanMembershipChanged.class, changed -> changeSide(changed.player()));
         on.happened(CreatureDied.class, this::countDeath);
         on.players().entered(player -> {
             if (wars.isOn()) {
-                beginQuest(player);
+                beginQuests(player);
             }
         });
         on.npc(OUTPOST).skillSeen(this::bringWardHome);
@@ -350,11 +355,28 @@ public final class TerritoryWarQuests implements Script {
         fighters.forEach(fighter -> on.runInTurn(hook, fighter, () -> piece.accept(fighter)));
     }
 
-    private void beginQuest(Player player) {
+    /** That of the territory the player fights for, and those to protect what is under attack there. */
+    private void beginQuests(Player player) {
         final int territoryId = wars.territoryOf(player);
-        TERRITORIES.stream()
-                .filter(territory -> territory.id() == territoryId)
-                .forEach(territory -> quests.byName(player, territory.quest()).startForNow());
+        TERRITORIES.stream().filter(territory -> territory.id() == territoryId).forEach(territory -> {
+            quests.byName(player, territory.quest()).startForNow();
+            final List<Npc> standing = wars.standingNpcs(territoryId);
+            PROTECTIONS.stream()
+                    .filter(protection -> isUnderAttack(protection.whom().applyAsInt(territory), standing))
+                    .forEach(protection ->
+                            quests.byName(player, protection.quest()).startForNow());
+        });
+    }
+
+    private boolean isUnderAttack(int npcId, List<Npc> standing) {
+        return standing.stream().anyMatch(npc -> (npc.getId() == npcId) && firstBlows.of(npc).struck);
+    }
+
+    private void changeSide(Player player) {
+        if (wars.isOn()) {
+            endQuests(player);
+            beginQuests(player);
+        }
     }
 
     /** Also that of a territory the player fights for no more. */

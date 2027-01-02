@@ -23,6 +23,7 @@ package app.l2nx.highfive.clan.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.clan.ClanInvitation;
+import app.l2nx.highfive.clan.ClanMembershipChanged;
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clan.ClanRules;
 import app.l2nx.highfive.clan.ClanWindows;
@@ -39,6 +40,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.request.ReceivedRequest;
@@ -101,6 +103,7 @@ class AnswerClanInvitationHandler implements ContextCommandHandler<Player, Answe
         player.broadcastUserInfo();
         SiegeSides.sideChanged(player);
         RelationUpdates.changedBothWays(player);
+        DomainEvents.publish(new ClanMembershipChanged(player));
     }
 
     private static void giveResidentialSkills(Player player, Clan clan) {

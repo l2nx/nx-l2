@@ -265,6 +265,21 @@ class TerritoryWarManagerTest {
 
             assertThat(standing).containsExactly(GUARD_OF_THE_FORT);
         }
+
+        @Test
+        void standingNpcs_shouldBeThoseThatHaveComeAndHaveNotFallen() {
+            WorldLoopExtension.runInPass(() -> {
+                ((Int2ObjectMap<Territory>) ReflectionTestUtils.getField(manager, "territoryList"))
+                        .put(CASTLE_ID, territory);
+                territory.setOwnerClan(mock(Clan.class));
+                territory.bringNpcs(1);
+                final Npc captain = territory.getSpawnList().get(0).getNpc();
+                when(captain.isDead()).thenReturn(true);
+
+                assertThat(manager.standingNpcs(CASTLE_ID + 80))
+                        .containsExactly(territory.getSpawnList().get(1).getNpc());
+            });
+        }
     }
 
     @Nested

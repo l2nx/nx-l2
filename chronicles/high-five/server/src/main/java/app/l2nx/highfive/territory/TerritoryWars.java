@@ -42,6 +42,16 @@ public class TerritoryWars {
         return manager.fighters();
     }
 
+    /** Also who fights no more, or never did. */
+    public List<Player> everybodyInTheGame() {
+        return manager.everybodyInTheGame();
+    }
+
+    /** The NPCs of the territory that stand there now. */
+    public List<Npc> standingNpcs(int territory) {
+        return manager.standingNpcs(territory);
+    }
+
     /**
      * Whether the fall of the player counts in the war: the two fight for two territories and are not of one party. Beyond that by the rules
      * for any other victory over a player ({@code l2nx.pvp.anti-feed}).

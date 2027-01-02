@@ -34,6 +34,7 @@ import static app.l2nx.highfive.repository.LegacyValues.zeroIfNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.clan.ClanMembershipChanged;
 import app.l2nx.highfive.clan.ClanRanks;
 import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clan.ClanSkills;
@@ -60,6 +61,7 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -577,6 +579,7 @@ public class Clan {
         player.broadcastUserInfo();
         SiegeSides.sideChanged(player);
         RelationUpdates.changedBothWays(player);
+        DomainEvents.publish(new ClanMembershipChanged(player));
     }
 
     /** A read-only snapshot in member order; {@link #getClanMember(int)} and the counts copy nothing. */

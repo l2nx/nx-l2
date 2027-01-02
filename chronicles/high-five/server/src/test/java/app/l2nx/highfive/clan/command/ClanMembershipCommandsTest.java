@@ -44,6 +44,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.highfive.clan.ClanDepartures;
 import app.l2nx.highfive.clan.ClanFounding;
 import app.l2nx.highfive.clan.ClanInvitation;
+import app.l2nx.highfive.clan.ClanMembershipChanged;
 import app.l2nx.highfive.clan.ClanSubunit;
 import app.l2nx.highfive.clan.ClanSubunits;
 import app.l2nx.highfive.clan.view.ClanInvited;
@@ -59,6 +60,7 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.request.PlayerRequests;
@@ -211,9 +213,12 @@ class ClanMembershipCommandsTest {
         doAnswer(_ -> when(bob.getClan()).thenReturn(clan)).when(clan).addClanMember(bob, 0);
         annInvitesBobInto(0);
 
-        try (MockedStatic<CastleManager> manager = mockStatic(CastleManager.class)) {
+        try (MockedStatic<CastleManager> manager = mockStatic(CastleManager.class);
+                MockedStatic<DomainEvents> events = mockStatic(DomainEvents.class)) {
             manager.when(CastleManager::getInstance).thenReturn(castles);
             bobAnswers(true);
+
+            events.verify(() -> DomainEvents.publish(new ClanMembershipChanged(bob)));
         }
 
         verify(clan).addClanMember(bob, 0);

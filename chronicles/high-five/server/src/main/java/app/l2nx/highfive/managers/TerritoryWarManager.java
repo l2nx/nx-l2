@@ -620,6 +620,15 @@ public class TerritoryWarManager implements Siegable {
         };
     }
 
+    /** Those of the town, the fort and the castle that have come and have not fallen. */
+    public List<Npc> standingNpcs(int territoryId) {
+        WorldPartition.assertOwner();
+        return territoryList.get(territoryId - 80).spawnList.stream()
+                .map(TerritoryNPCSpawn::getNpc)
+                .filter(npc -> (npc != null) && !npc.isDead())
+                .toList();
+    }
+
     public Npc spawnNPC(int npcId, Location loc) {
         WorldPartition.assertOwner();
         try {
@@ -1370,6 +1379,12 @@ public class TerritoryWarManager implements Siegable {
         return participants().stream()
                 .filter(player -> getRegisteredTerritoryId(player) != 0)
                 .toList();
+    }
+
+    /** For the end of a war: who has fought in it may fight no more by then. */
+    public List<Player> everybodyInTheGame() {
+        WorldPartition.assertOwner();
+        return List.copyOf(World.getPlayers());
     }
 
     /** Each once: a clan that has registered may hold a castle by now, and a mercenary belong to a clan that takes part. */

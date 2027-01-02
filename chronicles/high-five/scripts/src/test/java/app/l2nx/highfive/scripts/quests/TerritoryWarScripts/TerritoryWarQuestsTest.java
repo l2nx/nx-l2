@@ -23,6 +23,7 @@ import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.clan.ClanMembershipChanged;
 import app.l2nx.highfive.clock.FixedClockBinding;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -59,6 +60,7 @@ import java.time.Duration;
 import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.random.RandomGenerator;
 import java.util.stream.IntStream;
@@ -158,6 +160,15 @@ class TerritoryWarQuestsTest {
 
     private void fightersAre(Player... fighters) {
         when(manager.fighters()).thenReturn(List.of(fighters));
+        inTheGameAre(fighters);
+    }
+
+    private void inTheGameAre(Player... players) {
+        when(manager.everybodyInTheGame()).thenReturn(List.of(players));
+    }
+
+    private void standFor(int territory, Npc... npcs) {
+        when(manager.standingNpcs(territory)).thenReturn(List.of(npcs));
     }
 
     private static List<String> questsOf(Player fighter) {
@@ -285,6 +296,69 @@ class TerritoryWarQuestsTest {
             players.enter(player);
 
             assertThat(questsOf(player)).hasSize(expected);
+        }
+
+        @ParameterizedTest(name = "into a clan: {0}")
+        @ValueSource(booleans = {true, false})
+        void comer_shouldGetWhatIsUnderAttackInItsTerritory_afterTheFirstBlow(boolean intoAClan) {
+            fightersAre();
+            final Attackable catapult = play.npc(36499);
+            final Attackable safe = play.npc(36591);
+            final Attackable ofTheEnemy = play.npc(36514);
+            standFor(OWN, catapult, safe, play.npc(36508));
+            standFor(ENEMY, ofTheEnemy);
+            play.attack(fighter(ENEMY), catapult, false);
+            play.attack(fighter(ENEMY), safe, false);
+            play.attack(fighter(OWN), ofTheEnemy, false);
+            standFor(OWN, catapult, play.npc(36508));
+
+            if (intoAClan) {
+                play.happens(new ClanMembershipChanged(player));
+            } else {
+                players.enter(player);
+            }
+
+            assertThat(questsOf(player)).containsExactlyInAnyOrder(FOR_GLUDIO, PROTECT_CATAPULT);
+        }
+
+        @Test
+        void newMember_shouldGetNothing_withoutAWar() {
+            when(manager.isTWInProgress()).thenReturn(false);
+
+            play.happens(new ClanMembershipChanged(player));
+
+            assertThat(questsOf(player)).isEmpty();
+        }
+
+        @ParameterizedTest(name = "then for {0}: {1}")
+        @CsvSource({"0, ", "82, Q00718_ForTheSakeOfTheTerritoryDion"})
+        void whoLeavesTheClan_shouldLoseTheQuestsOfItsSide_butNoHunt(int territory, String quest) {
+            fightersAre(player);
+            play.happens(new TerritoryWarBegan());
+            play.attack(fighter(ENEMY), play.npc(36499), false);
+            fall(fighter(ENEMY), player);
+            assertThat(questsOf(player)).containsExactlyInAnyOrder(FOR_GLUDIO, PROTECT_CATAPULT, KNIGHTS);
+
+            fightsFor(player, territory);
+            play.happens(new ClanMembershipChanged(player));
+
+            assertThat(questsOf(player))
+                    .containsExactlyInAnyOrderElementsOf(
+                            Stream.of(quest, KNIGHTS).filter(Objects::nonNull).toList());
+        }
+
+        /** Such as with a subclass below level 40. */
+        @Test
+        void end_shouldEndTheQuests_alsoOfWhoFightsNoMore() {
+            fightersAre(player);
+            play.happens(new TerritoryWarBegan());
+            fightersAre();
+            inTheGameAre(player);
+            fightsFor(player, NOBODY);
+
+            play.happens(new TerritoryWarEnded());
+
+            assertThat(questsOf(player)).isEmpty();
         }
 
         /** The side is another one by now, and the quests of the old one end as well. */
@@ -583,8 +657,8 @@ class TerritoryWarQuestsTest {
             "WARLORD, Q00735_MakeSpearsDull, true, 20, YOU_HAVE_DEFEATED_S2_OF_S1_WARRIORS_AND_ROGUES, YOU_WEAKENED_THE_ENEMY_S_ATTACK",
             "SORCERER, Q00736_WeakenTheMagic, false, 10, YOU_HAVE_DEFEATED_S2_OF_S1_ENEMIES, YOU_WEAKENED_THE_ENEMY_S_MAGIC",
             "SORCERER, Q00736_WeakenTheMagic, true, 15, YOU_HAVE_DEFEATED_S2_OF_S1_ENEMIES, YOU_WEAKENED_THE_ENEMY_S_MAGIC",
-            "BISHOP, Q00737_DenyBlessings, false, 3, YOU_HAVE_DEFEATED_S2_OF_S1_HEALERS_AND_BUFFERS, YOU_WEAKENED_THE_ENEMY_S_ATTACK",
-            "BISHOP, Q00737_DenyBlessings, true, 8, YOU_HAVE_DEFEATED_S2_OF_S1_HEALERS_AND_BUFFERS, YOU_WEAKENED_THE_ENEMY_S_ATTACK",
+            "BISHOP, Q00737_DenyBlessings, false, 3, YOU_HAVE_DEFEATED_S2_OF_S1_HEALERS_AND_BUFFERS, YOU_HAVE_WEAKENED_THE_ENEMY_S_SUPPORT",
+            "BISHOP, Q00737_DenyBlessings, true, 8, YOU_HAVE_DEFEATED_S2_OF_S1_HEALERS_AND_BUFFERS, YOU_HAVE_WEAKENED_THE_ENEMY_S_SUPPORT",
             "OVERLORD, Q00738_DestroyKeyTargets, false, 3, YOU_HAVE_DEFEATED_S2_OF_S1_WARSMITHS_AND_OVERLORDS, YOU_DESTROYED_THE_ENEMY_S_PROFESSIONALS",
             "OVERLORD, Q00738_DestroyKeyTargets, true, 8, YOU_HAVE_DEFEATED_S2_OF_S1_WARSMITHS_AND_OVERLORDS, YOU_DESTROYED_THE_ENEMY_S_PROFESSIONALS"
         })

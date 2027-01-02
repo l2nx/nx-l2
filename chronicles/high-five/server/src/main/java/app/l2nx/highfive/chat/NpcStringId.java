@@ -1127,6 +1127,7 @@ public enum NpcStringId {
     YOU_HAVE_DEFEATED_S2_OF_S1_ENEMIES(73_661, "You have defeated $s2 of $s1 enemies."),
     YOU_WEAKENED_THE_ENEMY_S_MAGIC(73_662, "You weakened the enemy's magic!"),
     YOU_HAVE_DEFEATED_S2_OF_S1_HEALERS_AND_BUFFERS(73_761, "You have defeated $s2 of $s1 healers and buffers."),
+    YOU_HAVE_WEAKENED_THE_ENEMY_S_SUPPORT(73_762, "You have weakened the enemy's support!"),
     YOU_HAVE_DEFEATED_S2_OF_S1_WARSMITHS_AND_OVERLORDS(73_861, "You have defeated $s2 of $s1 warsmiths and overlords."),
     YOU_DESTROYED_THE_ENEMY_S_PROFESSIONALS(73_862, "You destroyed the enemy's professionals!"),
     WHAT_S_THIS_WHY_AM_I_BEING_DISTURBED(99_700, "What's this? Why am I being disturbed?"),
