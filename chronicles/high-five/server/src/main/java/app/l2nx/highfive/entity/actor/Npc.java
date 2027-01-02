@@ -117,7 +117,6 @@ import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.world.combat.Disposition;
 import app.l2nx.highfive.world.combat.Hostility;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import java.util.ArrayList;
@@ -186,7 +185,6 @@ public class Npc extends Creature {
 
     private int scriptValue = 0;
 
-    private Int2ObjectOpenHashMap<Npc> summonedNpcs = null;
     private Creature summoner;
 
     private boolean lethalable = true;
@@ -1165,11 +1163,6 @@ public class Npc extends Creature {
 
         WalkingManager.getInstance().onDeath(this);
 
-        final Creature summoner = getSummoner();
-        if ((summoner != null) && summoner.isNpc()) {
-            summoner.asNpc().removeSummonedNpc(getObjectId());
-        }
-
         Lives.end(this);
 
         scriptValue = 0;
@@ -1543,36 +1536,6 @@ public class Npc extends Creature {
         }
 
         return super.isVisibleFor(player);
-    }
-
-    public void addSummonedNpc(Npc npc) {
-        WorldPartition.assertOwner();
-        if (summonedNpcs == null) {
-            summonedNpcs = new Int2ObjectOpenHashMap<>();
-        }
-
-        summonedNpcs.put(npc.getObjectId(), npc);
-
-        npc.setSummoner(this);
-    }
-
-    public void removeSummonedNpc(int objectId) {
-        WorldPartition.assertOwner();
-        if (summonedNpcs != null) {
-            summonedNpcs.remove(objectId);
-        }
-    }
-
-    public int getSummonedNpcCount() {
-        WorldPartition.assertOwner();
-        return summonedNpcs != null ? summonedNpcs.size() : 0;
-    }
-
-    public void resetSummonedNpcs() {
-        WorldPartition.assertOwner();
-        if (summonedNpcs != null) {
-            summonedNpcs.clear();
-        }
     }
 
     public void say(ChatType type, String text) {

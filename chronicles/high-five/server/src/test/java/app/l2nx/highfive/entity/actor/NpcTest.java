@@ -72,29 +72,6 @@ class NpcTest {
     }
 
     @Nested
-    class SummonedNpcs {
-        @Test
-        void getSummonedNpcCount_shouldFollowAddRemoveAndReset() {
-            final List<Integer> actual = new ArrayList<>();
-
-            WorldLoopExtension.runInPass(() -> {
-                final Npc summoner = new Npc(TestAttackable.template());
-                final Npc first = new Npc(TestAttackable.template());
-                actual.add(summoner.getSummonedNpcCount());
-                summoner.addSummonedNpc(first);
-                summoner.addSummonedNpc(new Npc(TestAttackable.template()));
-                actual.add(summoner.getSummonedNpcCount());
-                summoner.removeSummonedNpc(first.getObjectId());
-                actual.add(summoner.getSummonedNpcCount());
-                summoner.resetSummonedNpcs();
-                actual.add(summoner.getSummonedNpcCount());
-            });
-
-            assertThat(actual).containsExactly(0, 2, 1, 0);
-        }
-    }
-
-    @Nested
     class ScheduleDespawn {
         private final List<Npc> deleted = new ArrayList<>();
         private Npc npc;

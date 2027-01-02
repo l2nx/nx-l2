@@ -253,7 +253,6 @@ public class Spawn extends Location {
         }
 
         npc.setSummoner(null);
-        npc.resetSummonedNpcs();
         npc.setSpawn(this);
         npc.spawnMe(newlocx, newlocy, newlocz);
 
