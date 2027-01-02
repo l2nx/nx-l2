@@ -362,7 +362,15 @@ public final class Valakas implements Script {
                 .filter(recovery -> health < recovery.below())
                 .findFirst()
                 .filter(recovery -> recovery.level() != level)
-                .ifPresent(recovery -> casting.cast(valakas, valakas, new SkillHolder(RECOVERY, recovery.level())));
+                .ifPresent(recovery -> {
+                    // While he walks no cast begins.
+                    movements.stay(valakas);
+                    // A lower level does not take the place of a higher one.
+                    if (level > recovery.level()) {
+                        casting.end(valakas, new SkillHolder(RECOVERY, level));
+                    }
+                    casting.cast(valakas, valakas, new SkillHolder(RECOVERY, recovery.level()));
+                });
     }
 
     private static double healthOf(Npc valakas) {

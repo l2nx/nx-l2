@@ -847,6 +847,22 @@ class ValakasTest {
             verify(casting).cast(valakas(), valakas(), new SkillHolder(RECOVERY, cast));
         }
 
+        /** A lower level does not take the place of a higher one. */
+        @Test
+        void recovery_shouldEndTheHigherLevel_whenHeHasHealedOverABorder() {
+            reachTheFight();
+            life(valakas(), 250);
+            when(casting.levelOn(valakas(), RECOVERY)).thenReturn(4);
+            clearInvocations(movements);
+
+            pass(A_MINUTE);
+
+            final InOrder order = inOrder(movements, casting);
+            order.verify(movements).stay(valakas());
+            order.verify(casting).end(valakas(), new SkillHolder(RECOVERY, 4));
+            order.verify(casting).cast(valakas(), valakas(), new SkillHolder(RECOVERY, 3));
+        }
+
         @ParameterizedTest(name = "{0} of 1000, level {1} on him")
         @CsvSource({"249, 4", "499, 3", "749, 2", "750, 1"})
         void recovery_shouldStay_whenItIsThatOfHisHealth(int life, int levelOnHim) {

@@ -126,7 +126,7 @@ With the fight the status is "in the fight", he can be hurt, and when the settin
 | else | on a strider and not hindered yet: he casts 4258 at the player at once. The last blow is now |
 
 **Every minute:** without a blow for more than 15 minutes the fight is over. He goes to the far place, forgets everybody (`ai.giveUp`), is whole again and alive, nothing hurts him, and everybody is sent out (`oustAllPlayers`). Else his
-regeneration (4691) is looked at: the first row that holds names its level, and he casts it on himself unless it is on him:
+regeneration (4691) is looked at: the first row that holds names its level, and unless it is on him he stands and casts it on himself. A higher one, which a lower one does not replace, ends before:
 
 | Health | Level |
 | --- | --- |
@@ -218,7 +218,7 @@ The four helpers of the script lie beside it, as `BelethSkills` and `ScarletVanH
 | A knight out of a statue wakes after | 15 to 20 s | 5 to 10 s |
 | A slain knight comes back after | 50 to 60 s | 30 to 60 s |
 | Time for the knights and Glakias | none | 6 minutes, with a clock |
-| Her own buffs | none | 6285 when she comes, 6284 every 15 s, and not before the end of what she casts |
+| Her own buffs | none | 6285 when she comes, 6284 15 s after the last one, and not before the end of what she casts or while she walks: asked at the end of a cast and each second |
 | Quest 10286 from step 5 to 6 | with the open door | none |
 
 All times between two numbers are whole seconds, both included.
