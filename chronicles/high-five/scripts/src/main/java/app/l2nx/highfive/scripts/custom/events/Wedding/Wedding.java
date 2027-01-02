@@ -19,184 +19,170 @@
  */
 package app.l2nx.highfive.scripts.custom.events.Wedding;
 
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.couple.Couples;
+import app.l2nx.highfive.couple.Weddings;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.item.ItemTransfers;
-import app.l2nx.highfive.item.ItemTransfers.Transfer;
-import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.CommonSkill;
-import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.PageClick;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
+import app.l2nx.highfive.world.casting.Casting;
 import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Wedding AI.
+ * Andromeda marries two engaged players.
+ *
  * @author Zoey76
  */
-public class Wedding extends Script {
-    // NPC
-    private static final int MANAGER_ID = 50007;
-
-    // Item
+@RequiredArgsConstructor
+public final class Wedding implements Script {
+    private static final int ANDROMEDA = 50007;
     private static final int FORMAL_WEAR = 6408;
+    private static final int WEDDING_MARCH = 2230;
+    private static final SkillHolder LARGE_FIREWORK = new SkillHolder(2025, 1);
 
-    public Wedding() {
-        addFirstTalkId(MANAGER_ID);
-        addTalkId(MANAGER_ID);
-        addStartNpc(MANAGER_ID);
+    private final Weddings weddings;
+    private final Casting casting;
+    private final Speech speech;
+
+    /** Shows a page to one of the two. */
+    @FunctionalInterface
+    private interface Pages {
+        void open(Player reader, String page, Map<String, String> values);
+
+        default void open(Player reader, String page) {
+            open(reader, page, Map.of());
+        }
+
+        default void openForBoth(Player player, Player partner, String page) {
+            openForBoth(player, partner, page, Map.of());
+        }
+
+        default void openForBoth(Player player, Player partner, String page, Map<String, String> values) {
+            open(partner, page, values);
+            open(player, page, values);
+        }
+    }
+
+    @FunctionalInterface
+    private interface Answer {
+        void give(Player player, Player partner, Pages pages);
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
+    public void register(ScriptRegistration on) {
+        on.npc(ANDROMEDA)
+                .firstTalk(Wedding::greet)
+                .link("ask", click -> answerAtAndromeda(click, this::ask))
+                .link("accept", click -> answerAtAndromeda(click, this::accept))
+                .link("decline", click -> answerAtAndromeda(click, this::decline));
+        // The partner gets the question wherever they are, on a page of no NPC.
+        on.link("accept", click -> answerAnywhere(click, this::accept));
+        on.link("decline", click -> answerAnywhere(click, this::decline));
+    }
+
+    private static void greet(Talk talk) {
+        talk.open("Start.html", Map.of("fee", price()));
+    }
+
+    private static String price() {
+        return String.valueOf(GameSettings.COUPLE.get().price());
+    }
+
+    private static void answerAtAndromeda(Click click, Answer answer) {
+        answer(click.player(), answer, (reader, page, values) -> {
+            if (reader == click.player()) {
+                click.open(page, values);
+            } else {
+                click.openFor(reader, page, values);
+            }
+        });
+    }
+
+    private static void answerAnywhere(PageClick click, Answer answer) {
+        answer(click.player(), answer, click::openFor);
+    }
+
+    private static void answer(Player player, Answer answer, Pages pages) {
         if (!Couples.isInCouple(player)) {
-            return "NoPartner.html";
+            pages.open(player, "NoPartner.html");
+            return;
         }
 
         final Player partner = World.getPlayer(Couples.partnerOf(player));
         if ((partner == null) || !partner.isOnline()) {
-            return "NotFound.html";
+            pages.open(player, "NotFound.html");
+        } else if (Couples.isMarried(player)) {
+            pages.open(player, "Already.html");
+        } else if (Couples.hasGivenVow(player)) {
+            pages.open(player, "WaitForPartner.html");
+        } else {
+            answer.give(player, partner, pages);
         }
-
-        if (Couples.isMarried(player)) {
-            return "Already.html";
-        }
-
-        if (Couples.hasGivenVow(player)) {
-            return "WaitForPartner.html";
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "ask": {
-                if (!isWearingFormalWear(player) || !isWearingFormalWear(partner)) {
-                    htmltext = sendHtml(partner, "NoFormal.html", null, null);
-                } else if (Couples.hasGivenVow(partner)) {
-                    htmltext = getHtm(player, "Ask.html").replace("%player%", partner.getName());
-                } else {
-                    Couples.giveVow(player);
-
-                    sendHtml(partner, "Ask.html", "%player%", player.getName());
-                    htmltext = getHtm(player, "Requested.html");
-                    htmltext = htmltext.replace("%player%", partner.getName());
-                }
-                break;
-            }
-            case "accept": {
-                if (!Couples.hasGivenVow(partner)) {
-                    player.tell(ScriptText.PARTNER_HAS_TO_ASK_AGAIN);
-                    return null;
-                }
-
-                if (!isWearingFormalWear(player) || !isWearingFormalWear(partner)) {
-                    htmltext = sendHtml(partner, "NoFormal.html", null, null);
-                } else if (!WorldPartition.writeBehind().move(() -> marry(player, partner))) {
-                    htmltext = sendHtml(
-                            partner,
-                            "Adena.html",
-                            "%fee%",
-                            String.valueOf(GameSettings.COUPLE.get().price()));
-                } else {
-                    player.tell(ScriptText.MARRIED);
-                    partner.tell(ScriptText.MARRIED);
-
-                    // Wedding march
-                    Replication.emit(player, SkillAnimationPlayed.of(player, 2230, 1, 1));
-                    Replication.emit(partner, SkillAnimationPlayed.of(partner, 2230, 1, 1));
-
-                    // Fireworks
-                    final Skill skill = CommonSkill.LARGE_FIREWORK.getSkill();
-                    if (skill != null) {
-                        player.doCast(skill);
-                        partner.doCast(skill);
-                    }
-
-                    World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.WEDDING_CONGRATULATIONS)
-                            .player(player.getName())
-                            .player(partner.getName())
-                            .build());
-                    htmltext = sendHtml(partner, "Accepted.html", null, null);
-                }
-                break;
-            }
-            case "decline": {
-                Couples.refuseToMarry(player, partner);
-
-                player.tell(ScriptText.MARRIAGE_DECLINED);
-                partner.tell(ScriptText.MARRIAGE_DECLINED_BY_PARTNER);
-                htmltext = sendHtml(partner, "Declined.html", null, null);
-                break;
-            }
-        }
-
-        return htmltext;
     }
 
-    /** One move: they are married in the commit that takes the price. */
-    private static boolean marry(Player player, Player partner) {
-        if (!payForTheWedding(player, partner)) {
-            return false;
+    private void ask(Player player, Player partner, Pages pages) {
+        if (!areDressed(player, partner)) {
+            pages.openForBoth(player, partner, "NoFormal.html");
+        } else if (Couples.hasGivenVow(partner)) {
+            pages.open(player, "Ask.html", Map.of("player", partner.getName()));
+        } else {
+            Couples.giveVow(player);
+            pages.open(partner, "Ask.html", Map.of("player", player.getName()));
+            pages.open(player, "Requested.html", Map.of("player", partner.getName()));
         }
-        Couples.marry(player, partner);
-        return true;
     }
 
-    /** Both pay the price, or nobody does. */
-    private static boolean payForTheWedding(Player player, Player partner) {
-        if (GameSettings.COUPLE.get().price() == 0) {
-            return true;
+    private void accept(Player player, Player partner, Pages pages) {
+        if (!Couples.hasGivenVow(partner)) {
+            player.tell(ScriptText.PARTNER_HAS_TO_ASK_AGAIN);
+        } else if (!areDressed(player, partner)) {
+            pages.openForBoth(player, partner, "NoFormal.html");
+        } else if (!weddings.hold(player, partner)) {
+            pages.openForBoth(player, partner, "Adena.html", Map.of("fee", price()));
+        } else {
+            celebrate(player, partner);
+            pages.openForBoth(player, partner, "Accepted.html");
         }
-
-        final List<Transfer> price = List.of(
-                Transfer.take(Inventory.ADENA_ID, GameSettings.COUPLE.get().price(), player.getInventory()),
-                Transfer.take(Inventory.ADENA_ID, GameSettings.COUPLE.get().price(), partner.getInventory()));
-        if (ItemTransfers.transfer(ItemProcessType.FEE, price, player, partner) != null) {
-            return false;
-        }
-
-        Items.tell(player, price);
-        Items.tell(partner, price);
-        return true;
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        final String htmltext = getHtm(player, "Start.html");
-        return htmltext.replace(
-                "%fee%", String.valueOf(GameSettings.COUPLE.get().price()));
-    }
-
-    private String sendHtml(Player player, String fileName, String regex, String replacement) {
-        String html = getHtm(player, fileName);
-        if ((regex != null) && (replacement != null)) {
-            html = html.replaceAll(regex, replacement);
+    private void celebrate(Player player, Player partner) {
+        for (Player one : List.of(player, partner)) {
+            one.tell(ScriptText.MARRIED);
+            Replication.emit(one, SkillAnimationPlayed.of(one, WEDDING_MARCH, 1, 1));
+            casting.castThemselves(one, LARGE_FIREWORK);
         }
-
-        player.showHtml(new HtmlDialog(html));
-        return html;
+        speech.announce(ServerLineShown.announcing(ScriptText.WEDDING_CONGRATULATIONS)
+                .player(player.getName())
+                .player(partner.getName())
+                .build());
     }
 
-    private static boolean isWearingFormalWear(Player player) {
-        if (GameSettings.COUPLE.get().formalWear()) {
-            final Item formalWear = player.getChestArmorInstance();
-            return (formalWear != null) && (formalWear.getId() == FORMAL_WEAR);
-        }
-
-        return true;
+    private void decline(Player player, Player partner, Pages pages) {
+        Couples.refuseToMarry(player, partner);
+        player.tell(ScriptText.MARRIAGE_DECLINED);
+        partner.tell(ScriptText.MARRIAGE_DECLINED_BY_PARTNER);
+        pages.openForBoth(player, partner, "Declined.html");
     }
 
-    public static void main(String[] args) {
-        new Wedding();
+    private static boolean areDressed(Player player, Player partner) {
+        return !GameSettings.COUPLE.get().formalWear() || (isInFormalWear(player) && isInFormalWear(partner));
+    }
+
+    private static boolean isInFormalWear(Player player) {
+        final Item chest = player.getChestArmorInstance();
+        return (chest != null) && (chest.getId() == FORMAL_WEAR);
     }
 }
