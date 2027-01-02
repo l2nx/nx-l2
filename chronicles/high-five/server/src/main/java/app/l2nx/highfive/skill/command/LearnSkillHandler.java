@@ -40,6 +40,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.shortcut.Shortcuts;
@@ -240,6 +241,7 @@ class LearnSkillHandler implements ContextCommandHandler<Player, LearnSkill> {
         player.tell(SkillLearned.INSTANCE);
         SkillList.showSoon(player);
         Shortcuts.changeSkillLevel(player, skill.getId(), skill.getLevel());
+        Replication.sendOwnState(player);
         learning.show(player, kind);
 
         DomainEvents.publish(new SkillTaught(player, skill));

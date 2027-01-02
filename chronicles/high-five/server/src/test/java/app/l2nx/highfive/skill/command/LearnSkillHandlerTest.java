@@ -57,6 +57,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.skill.Certificate;
 import app.l2nx.highfive.skill.CertificateProof;
@@ -201,6 +202,20 @@ class LearnSkillHandlerTest {
 
             assertThat(isKnown()).isTrue();
             verify(learning).show(player, kind);
+        }
+
+        /** The client takes the SP in the window from the state it has then. */
+        @Test
+        void handle_shouldSendTheStateAheadOfTheList() {
+            final List<String> actual = new ArrayList<>();
+            doAnswer(_ -> actual.add("list")).when(learning).show(player, SkillTreeKind.CLASS);
+
+            try (MockedStatic<Replication> replication = mockStatic(Replication.class)) {
+                replication.when(() -> Replication.sendOwnState(player)).thenAnswer(_ -> actual.add("state"));
+                learn(SkillTreeKind.CLASS, null);
+            }
+
+            assertThat(actual).containsExactly("state", "list");
         }
 
         @Test

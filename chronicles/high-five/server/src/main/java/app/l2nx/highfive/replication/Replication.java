@@ -91,6 +91,11 @@ public final class Replication {
         current().sendStatus(creature);
     }
 
+    /** Sends the waiting state of the player to itself at once, ahead of a window in which the client shows a part of it. */
+    public static void sendOwnState(Player player) {
+        current().sendNow(player, StateChange.OWN_STATE);
+    }
+
     /** Sends what waits of the inventory at once. */
     public static void sendInventory(Player player) {
         current().sendNow(player, StateChange.INVENTORY);

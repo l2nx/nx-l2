@@ -42,6 +42,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfoD
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.skill.SkillList;
@@ -276,6 +277,19 @@ class SkillEnchantsTest {
 
     private static String price(int kind, int level, int spCost, int percent, int adena, int book, int books) {
         return "fe5e00" + ints(kind, SKILL, level, spCost, percent, 2, Inventory.ADENA_ID, adena, book, books);
+    }
+
+    /** The client takes the SP in the windows from the state it has then. */
+    @Test
+    void enchant_shouldSendTheStateAheadOfTheWindows() {
+        knows(LAST);
+
+        try (MockedStatic<Replication> replication = mockStatic(Replication.class)) {
+            replication.when(() -> Replication.sendOwnState(player)).thenAnswer(_ -> told.add("state"));
+            normal(101);
+        }
+
+        assertThat(told).containsSubsequence("state", window(101, 101, 201));
     }
 
     @Nested
