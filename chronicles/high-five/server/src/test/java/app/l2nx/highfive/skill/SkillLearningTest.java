@@ -80,7 +80,8 @@ class SkillLearningTest {
     private final SkillLearn learn = mock(SkillLearn.class);
     private final SkillTreeData trees = mock(SkillTreeData.class);
     private final SkillData skills = mock(SkillData.class);
-    private final SkillLearning learning = new SkillLearning(skills);
+    private final QuestsDone quests = mock(QuestsDone.class);
+    private final SkillLearning learning = new SkillLearning(skills, quests);
     private final ChangedSetting<SkillLearningSettings> configured =
             ChangedSetting.of(GameSettings.SKILL_LEARNING, "transformations-without-quest=false");
     private MockedStatic<NpcServices> services;
@@ -175,6 +176,13 @@ class SkillLearningTest {
         @EnumSource(names = {"TRANSFORM", "SUBCLASS"})
         void trainerOf_shouldTeachNeitherTransformationsNorCertificateSkills_beforeTheQuest(SkillTreeKind kind) {
             assertRefused(kind, MessageKey.YOU_HAVE_NOT_COMPLETED_THE_NECESSARY_QUEST_FOR_SKILL_ACQUISITION);
+        }
+
+        @Test
+        void trainerOf_shouldTeachTransformations_afterTheQuest() {
+            when(quests.isCompleted(player, "Q00136_MoreThanMeetsTheEye")).thenReturn(true);
+
+            assertThat(trainerOf(SkillTreeKind.TRANSFORM)).isSameAs(trainer);
         }
 
         @Test

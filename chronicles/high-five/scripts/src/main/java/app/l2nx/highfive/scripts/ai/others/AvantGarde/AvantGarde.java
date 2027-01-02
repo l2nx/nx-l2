@@ -76,7 +76,7 @@ public final class AvantGarde implements Script {
     }
 
     private void teachTransformations(Click click) {
-        if (SkillLearning.mayTransform(click.player())) {
+        if (learning.mayTransform(click.player())) {
             learning.open(click.player(), SkillTreeKind.TRANSFORM, click.npc());
         } else {
             click.open("32323-03.html");
@@ -84,7 +84,7 @@ public final class AvantGarde implements Script {
     }
 
     private void sellTransformationItems(Click click) {
-        if (SkillLearning.mayTransform(click.player())) {
+        if (learning.mayTransform(click.player())) {
             multisells.open(click.npc(), click.player(), TRANSFORMATION_ITEMS);
         } else {
             click.open(NOT_BEFORE_THE_QUEST);
@@ -93,7 +93,7 @@ public final class AvantGarde implements Script {
 
     private void teachCertifiedSkills(Click click) {
         final Player player = click.player();
-        if (!SkillLearning.mayTransform(player)) {
+        if (!learning.mayTransform(player)) {
             click.open(NOT_BEFORE_THE_QUEST);
         } else if (PlayerClasses.of(player).isSubclassInPlay()
                 || Certificates.BOOKS.stream().noneMatch(book -> items.has(player, book))) {

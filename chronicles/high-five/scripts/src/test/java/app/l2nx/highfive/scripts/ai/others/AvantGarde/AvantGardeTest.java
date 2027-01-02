@@ -11,7 +11,6 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.GameSettings;
@@ -62,7 +61,7 @@ class AvantGardeTest {
         play.click(player, AVANT_GARDE, "LearnSubClassSkill");
 
         assertThat(play.pagesOf(player)).containsExactly("32323-04.html");
-        verifyNoInteractions(learning);
+        verify(learning, never()).open(any(), any(), any());
     }
 
     @Test

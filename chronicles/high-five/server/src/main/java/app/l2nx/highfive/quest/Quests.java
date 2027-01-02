@@ -40,6 +40,7 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.skill.QuestsDone;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -58,7 +59,7 @@ import org.springframework.stereotype.Component;
 
 /** Where a script defines its quest and asks how far a player is in another; and what a quest gives that is no item. */
 @Component
-public class Quests {
+public class Quests implements QuestsDone {
     private static final int VICTORY = 3;
     private static final String FOUND = "ItemSound.quest_itemget";
     private static final String MILESTONE = "ItemSound.quest_middle";
@@ -127,6 +128,11 @@ public class Quests {
     /** @param quest the script of the quest, old or new */
     public QuestProgress of(Player player, Class<?> quest) {
         return byName(player, quest.getSimpleName());
+    }
+
+    @Override
+    public boolean isCompleted(Player player, String quest) {
+        return QuestLog.isCompleted(player, quest);
     }
 
     /** As {@link #of}, for a quest that has no script of its own, see {@link #defineForTheLog}. */

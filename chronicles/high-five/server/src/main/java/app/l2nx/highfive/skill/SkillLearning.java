@@ -37,7 +37,6 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.playerclass.PlayerClasses;
-import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.skill.view.SkillsToLearnShown;
 import app.l2nx.highfive.skill.view.SkillsToLearnShown.Offer;
 import java.util.Collection;
@@ -57,9 +56,11 @@ public class SkillLearning {
     private static SkillLearning instance;
 
     private final SkillData skills;
+    private final QuestsDone quests;
 
-    SkillLearning(SkillData skills) {
+    SkillLearning(SkillData skills, QuestsDone quests) {
         this.skills = skills;
+        this.quests = quests;
         instance = this;
     }
 
@@ -139,12 +140,12 @@ public class SkillLearning {
         return null;
     }
 
-    public static boolean mayTransform(Player player) {
+    public boolean mayTransform(Player player) {
         return GameSettings.SKILL_LEARNING.get().transformationsWithoutQuest()
-                || QuestLog.isCompleted(player, "Q00136_MoreThanMeetsTheEye");
+                || quests.isCompleted(player, "Q00136_MoreThanMeetsTheEye");
     }
 
-    private static @Nullable ViewEvent refusal(Player player, SkillTreeKind kind, Npc trainer) {
+    private @Nullable ViewEvent refusal(Player player, SkillTreeKind kind, Npc trainer) {
         return switch (kind) {
             case CLASS -> trainer.getTemplate().canTeach(classOf(player)) ? null : ActionCancelled.INSTANCE;
             case PLEDGE -> player.isClanLeader() ? null : MessageShown.of(MessageKey.ONLY_THE_CLAN_LEADER_IS_ENABLED);
@@ -155,13 +156,13 @@ public class SkillLearning {
         };
     }
 
-    private static @Nullable ViewEvent refusalWithoutTheQuest(Player player) {
+    private @Nullable ViewEvent refusalWithoutTheQuest(Player player) {
         return mayTransform(player)
                 ? null
                 : MessageShown.of(MessageKey.YOU_HAVE_NOT_COMPLETED_THE_NECESSARY_QUEST_FOR_SKILL_ACQUISITION);
     }
 
-    private static @Nullable ViewEvent refusalOfCertificates(Player player) {
+    private @Nullable ViewEvent refusalOfCertificates(Player player) {
         return PlayerClasses.of(player).isSubclassInPlay()
                 ? MessageShown.of(
                         MessageKey
